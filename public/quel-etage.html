@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>À quel étage a-t-on du soleil ? Mesuré dans vingt villes de France</title>
+<meta name="description" content="Combien de façades tournées vers le sud n’ont aucun soleil en décembre, étage par étage, au cœur des vingt plus grandes villes de France. Et à partir de quel étage le soleil arrive dans votre rue.">
+<link rel="canonical" href="https://soleil.vantage-ledger.com/quel-etage">
+<meta property="og:title" content="À quel étage a-t-on du soleil ?">
+<meta property="og:description" content="Le cœur de vingt villes de France mesuré au laser, étage par étage et mois par mois.">
+<meta property="og:image" content="https://soleil.vantage-ledger.com/partage-etage.jpg">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#FFC31F">
+<link rel="icon" href="/icone.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/affiche.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/kumbh.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/guide.css">
+<script type="module" src="/etage.mjs"></script>
+</head>
+<body class="guide">
+<a class="evite" href="#contenu">Aller au texte</a>
+<header class="entete">
+  <a class="marque" href="/"><svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#FFF3DA"/><path d="M8.6 34 A18 18 0 0 0 31.4 6 L20 20 Z" fill="#5B57A6"/><circle cx="20" cy="20" r="18" fill="none" stroke="#241F55" stroke-width="3"/></svg><span>Combien de soleil</span></a>
+  <nav aria-label="Guides"><a href="/quel-etage" aria-current="page">Quel étage</a><a href="/voisin-construit">Le voisin</a><a href="/ou-mettre-le-potager">Le potager</a></nav>
+</header>
+
+<main id="contenu">
+  <section class="tete">
+    <div class="dire">
+      <h1>À quel étage <span class="entier">a-t-on</span> du soleil ?</h1>
+      <p class="promesse">Au rez-de-chaussée, <span data-mesure="sud.0.sans.11">54 %</span> des façades tournées vers le sud ne voient pas le soleil en décembre. Au quatrième étage, elles ne sont plus que <span data-mesure="sud.4.sans.11">16 %</span>. Nous avons mesuré <span data-mesure="murs.sud">2 826</span> de ces façades autour de la mairie des vingt plus grandes villes de France.</p>
+      <form class="recherche" id="recherche" role="search" autocomplete="off">
+        <label for="adresse">Et à votre adresse ?</label>
+        <div class="champ"><input id="adresse" name="adresse" type="text" inputmode="text" enterkeyhint="search" placeholder="12 rue des Tilleuls, Dijon" role="combobox" aria-expanded="false" aria-controls="propositions" aria-autocomplete="list" autocapitalize="words" spellcheck="false"><button type="submit">Voir le soleil</button></div>
+        <ul class="propositions" id="propositions" role="listbox" aria-label="Adresses proposées" hidden></ul>
+        <p class="avis" id="avis" role="status"></p>
+      </form>
+    </div>
+
+    <figure class="facade" id="facade">
+      <figcaption id="facade-dit">Façades au sud en décembre, dans vingt villes</figcaption>
+      <div class="immeuble" role="table" aria-labelledby="facade-dit">
+        <div role="row" class="tetes"><span role="columnheader">Étage</span><span role="columnheader">Sans aucun soleil</span><span role="columnheader" class="lu-seul">La moitié des façades a plus de</span></div>
+        <div class="volume" aria-hidden="true"><i class="au-sol"></i><i class="flanc"></i><i class="dessus"></i><i class="mur"></i></div>
+        <!--etages-->
+        <div role="row" data-etage="5"><b role="rowheader" data-court="5e"><span>5e étage</span></b><span role="cell" class="part">11 %</span><div role="cell" class="fenetres" aria-label="5 h 50"><i style="background:rgb(51 44 122)"></i><i style="background:rgb(51 44 122)"></i><i style="background:rgb(71 66 144)"></i><i style="background:rgb(131 90 158)"></i><i style="background:rgb(182 96 133)"></i><i style="background:rgb(222 103 94)"></i><i style="background:rgb(236 121 76)"></i><i style="background:rgb(243 133 66)"></i><i style="background:rgb(249 145 57)"></i><i style="background:rgb(251 154 51)"></i><i style="background:rgb(252 162 47)"></i><i style="background:rgb(253 170 43)"></i><i style="background:rgb(254 177 38)"></i><i style="background:rgb(255 183 37)"></i><i style="background:rgb(255 190 42)"></i><i style="background:rgb(255 195 44)"></i><i style="background:rgb(255 201 48)"></i><i style="background:rgb(255 208 53)"></i><i style="background:rgb(255 213 55)"></i><i style="background:rgb(255 217 58)"></i></div></div>
+        <div role="row" data-etage="4"><b role="rowheader" data-court="4e"><span>4e étage</span></b><span role="cell" class="part">16 %</span><div role="cell" class="fenetres" aria-label="4 h 55"><i style="background:rgb(51 44 122)"></i><i style="background:rgb(51 44 122)"></i><i style="background:rgb(51 44 122)"></i><i style="background:rgb(61 55 133)"></i><i style="background:rgb(88 83 162)"></i><i style="background:rgb(131 90 158)"></i><i style="background:rgb(170 94 144)"></i><i style="background:rgb(206 100 109)"></i><i style="background:rgb(227 106 88)"></i><i style="background:rgb(238 124 74)"></i><i style="background:rgb(248 141 60)"></i><i style="background:rgb(250 151 54)"></i><i style="background:rgb(252 162 47)"></i><i style="background:rgb(253 170 43)"></i><i style="background:rgb(254 177 38)"></i><i style="background:rgb(255 183 37)"></i><i style="background:rgb(255 190 42)"></i><i style="background:rgb(255 199 47)"></i><i style="background:rgb(255 206 51)"></i><i style="background:rgb(255 217 58)"></i></div></div>
+        <div role="row" data-etage="3"><b role="rowheader" data-court="3e"><span>3e étage</span></b><span role="cell" class="part">22 %</span><div role="cell" class="fenetres" aria-label="3 h 40"><i style="background:rgb(51 44 122)"></i><i style="background:rgb(51 44 122)"></i><i style="background:rgb(51 44 122)"></i><i style="background:rgb(51 44 122)"></i><i style="background:rgb(54 48 126)"></i><i style="background:rgb(74 69 148)"></i><i style="background:rgb(95 87 165)"></i><i style="background:rgb(131 90 158)"></i><i style="background:rgb(162 92 152)"></i><i style="background:rgb(194 98 121)"></i><i style="background:rgb(226 104 90)"></i><i style="background:rgb(236 121 76)"></i><i style="background:rgb(248 141 60)"></i><i style="background:rgb(250 151 54)"></i><i style="background:rgb(252 160 48)"></i><i style="background:rgb(253 168 44)"></i><i style="background:rgb(254 177 38)"></i><i style="background:rgb(255 186 39)"></i><i style="background:rgb(255 197 46)"></i><i style="background:rgb(255 213 55)"></i></div></div>
+        <div role="row" data-etage="2"><b role="rowheader" data-court="2e"><span>2e étage</span></b><span role="cell" class="part">31 %</span><div role="cell" class="fenetres" aria-label="2 h 15"><i style="background:rgb(51 44 122)"></i><i style="background:rgb(51 44 122)"></i><i style="background:rgb(51 44 122)"></i><i style="background:rgb(51 44 122)"></i><i style="background:rgb(51 44 122)"></i><i style="background:rgb(51 44 122)"></i><i style="background:rgb(54 48 126)"></i><i style="background:rgb(78 73 151)"></i><i style="background:rgb(100 88 164)"></i><i style="background:rgb(131 90 158)"></i><i style="background:rgb(158 92 153)"></i><i style="background:rgb(190 97 125)"></i><i style="background:rgb(222 103 94)"></i><i style="background:rgb(233 116 80)"></i><i style="background:rgb(240 128 70)"></i><i style="background:rgb(249 145 57)"></i><i style="background:rgb(251 156 50)"></i><i style="background:rgb(253 168 44)"></i><i style="background:rgb(255 181 36)"></i><i style="background:rgb(255 201 48)"></i></div></div>
+        <div role="row" data-etage="1"><b role="rowheader" data-court="1er"><span>1er étage</span></b><span role="cell" class="part">41 %</span><div role="cell" class="fenetres" aria-label="50 min"><i style="background:rgb(51 44 122)"></i><i style="background:rgb(51 44 122)"></i><i style="background:rgb(51 44 122)"></i><i style="background:rgb(51 44 122)"></i><i style="background:rgb(51 44 122)"></i><i style="background:rgb(51 44 122)"></i><i style="background:rgb(51 44 122)"></i><i style="background:rgb(51 44 122)"></i><i style="background:rgb(54 48 126)"></i><i style="background:rgb(71 66 144)"></i><i style="background:rgb(84 80 159)"></i><i style="background:rgb(109 88 163)"></i><i style="background:rgb(131 90 158)"></i><i style="background:rgb(158 92 153)"></i><i style="background:rgb(186 97 129)"></i><i style="background:rgb(214 102 102)"></i><i style="background:rgb(233 116 80)"></i><i style="background:rgb(245 136 64)"></i><i style="background:rgb(251 154 51)"></i><i style="background:rgb(255 181 36)"></i></div></div>
+        <div role="row" data-etage="0"><b role="rowheader" data-court="RdC"><span>Rez-de-chaussée</span></b><span role="cell" class="part">54 %</span><div role="cell" class="fenetres" aria-label="0 min"><i style="background:rgb(51 44 122)"></i><i style="background:rgb(51 44 122)"></i><i style="background:rgb(51 44 122)"></i><i style="background:rgb(51 44 122)"></i><i style="background:rgb(51 44 122)"></i><i style="background:rgb(51 44 122)"></i><i style="background:rgb(51 44 122)"></i><i style="background:rgb(51 44 122)"></i><i style="background:rgb(51 44 122)"></i><i style="background:rgb(51 44 122)"></i><i style="background:rgb(51 44 122)"></i><i style="background:rgb(58 51 129)"></i><i style="background:rgb(71 66 144)"></i><i style="background:rgb(84 80 159)"></i><i style="background:rgb(104 88 163)"></i><i style="background:rgb(131 90 158)"></i><i style="background:rgb(162 92 152)"></i><i style="background:rgb(198 99 117)"></i><i style="background:rgb(233 116 80)"></i><i style="background:rgb(251 154 51)"></i></div></div>
+        <!--/etages-->
+      </div>
+      <p class="fenetre-dite" id="fenetre-dite" role="status">Chaque fenêtre vaut un vingtième des façades mesurées à cet étage, de la moins à la plus ensoleillée.</p>
+      <div class="gradue"><div class="echelle" id="echelle"></div><div class="graduations"><span>0</span><span>2 h</span><span>4 h</span><span>6 h</span><span>8 h par jour</span></div></div>
+      <div class="reglages">
+        <div class="glissiere annee"><div class="bande" aria-hidden="true"></div><input type="range" autocomplete="off" id="mois" min="0" max="11" step="1" value="11" aria-label="Mois" aria-valuetext="décembre"></div>
+        <div class="pastilles" role="group" aria-label="Côté de la façade"><button type="button" data-cote="sud" aria-pressed="true">Au sud</button><button type="button" data-cote="est" aria-pressed="false">À l’est</button><button type="button" data-cote="ouest" aria-pressed="false">À l’ouest</button></div>
+        <label class="choix">Ville <select autocomplete="off" id="ville"><option value="">Les vingt villes</option></select></label>
+      </div>
+    </figure>
+  </section>
+
+  <section class="rue" id="rue">
+    <h2>Et dans votre rue ?</h2>
+    <p>L’hiver, le soleil de midi est si bas que l’immeuble d’en face décide de tout. Réglez la largeur de la rue, sa hauteur et la ville : la coupe montre jusqu’où le soleil descend, et chaque bande les jours où un étage n’en voit pas.</p>
+    <div class="mesures">
+      <label class="reglage"><span>Largeur de la rue</span><output id="large-dit" for="large">12 m</output><input type="range" autocomplete="off" id="large" min="4" max="30" step="1" value="12"></label>
+      <label class="reglage"><span>Hauteur de l’immeuble d’en face</span><output id="haut-dit" for="haut">18 m</output><input type="range" autocomplete="off" id="haut" min="3" max="24" step="1" value="18"></label>
+      <label class="choix">Ville <select autocomplete="off" id="latitude"></select></label>
+    </div>
+    <div class="coupe" id="coupe">
+      <div class="jours"><p class="saisons-dit">De janvier à décembre, en jaune, les jours où le soleil de midi arrive à l’étage.</p><ol class="saisons" id="saisons"></ol></div>
+      <svg id="dessin" viewBox="0 0 45 28" role="img" aria-labelledby="coupe-dit"></svg>
+    </div>
+    <div class="glissiere annee"><div class="bande" aria-hidden="true"></div><input type="range" autocomplete="off" id="date" min="0" max="364" step="1" value="354" aria-label="Date"></div>
+    <p class="coupe-dit" id="coupe-dit" role="status"></p>
+  </section>
+
+  <section class="villes" id="villes">
+    <div class="texte"><h2>Vingt villes, premier étage, au sud</h2>
+    <p>Chaque point donne la part des façades du premier étage qui n’ont aucun soleil en décembre. La latitude explique peu : autour de la mairie, Marseille (<span data-mesure="villes.Marseille.sud.1.sans.11">64 %</span>) est bien plus sombre que Rennes (<span data-mesure="villes.Rennes.sud.1.sans.11">26 %</span>). Ce sont les rues qui décident, leur largeur et la hauteur de leurs immeubles.</p>
+    <p>Montpellier y figure deux fois. Sa mairie a déménagé dans un quartier neuf aux rues larges : <span data-mesure="villes.Montpellier.sud.1.sans.11">5 %</span>. Dans le vieux centre, <span data-mesure="villes.Montpellier, vieux centre.sud.1.sans.11">18 %</span>.</p>
+    <p>La bande violette montre où le point pourrait tomber avec un autre tirage des rues, huit fois sur dix. Touchez une ville pour voir son immeuble.</p></div>
+    <ol class="points" id="points"></ol>
+  </section>
+
+  <section class="visite" id="visite">
+    <h2>Pendant la visite</h2>
+    <div class="deux-colonnes">
+      <figure class="poings"><svg id="poings" viewBox="0 0 560 330" role="img" aria-labelledby="poings-dit"></svg>
+      <figcaption id="poings-dit">Le soleil du 21 décembre à son plus haut, mesuré en poings tendus à bout de bras.</figcaption></figure>
+      <div class="texte">
+        <h3>Deux poings au-dessus de l’horizon</h3>
+        <p>Mettez-vous à la fenêtre, face au sud. Tendez le bras, posez un poing sur l’horizon, l’autre par-dessus : <a href="https://earthsky.org/astronomy-essentials/sky-measurements-degrees-arc-minutes-arc-seconds/" rel="noopener">chaque poing vaut à peu près dix degrés</a>. Fin décembre, à son plus haut (vers 12 h 50 à Paris), le soleil arrive un peu sous le haut du deuxième poing ; à Marseille, un peu au-dessus. Un toit qui dépasse vos deux poings cachera ce soleil-là.</p>
+        <h3>Le sud, avec une boussole</h3>
+        <p>« Exposé sud » se dit volontiers d’un appartement tourné vers le sud-est. La boussole d’un téléphone suffit pour vérifier, loin des radiateurs et des armatures métalliques.</p>
+        <h3>Les arbres d’en face</h3>
+        <p>Un platane devant la fenêtre laisse passer le soleil d’hiver et cache celui d’été. Un cèdre cache les deux. À votre adresse, vous pouvez choisir des arbres nus ou feuillus.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="methode" id="methode">
+    <div class="texte">
+      <h2>Comment nous avons compté</h2>
+      <p>Autour de chaque mairie, nous avons tiré au hasard huit carrés de 300 mètres de côté, à 750 mètres au plus. <span data-mesure="carres">154</span> carrés contenaient des façades mesurables. Une façade compte si elle a au moins six mètres de long, sur un bâtiment d’au moins sept mètres de haut, avec une rue ou une cour devant elle.</p>
+      <p>Chacune est mesurée en son milieu, à 1,60 m du sol puis tous les trois mètres, avec les hauteurs du LiDAR HD de l’IGN : toits, arbres et collines jusqu’à l’horizon. « Au sud » veut dire à moins de 45° du sud : du sud-est au sud-ouest.</p>
+      <h3>Ce que ces chiffres ne disent pas</h3>
+      <p>Le ciel y est toujours clair et les arbres y sont nus en hiver. Les balcons, les stores et l’épaisseur des murs n’y sont pas. Un quartier de pavillons donnerait d’autres chiffres, et les étages élevés n’existent que dans les immeubles hauts.</p>
+      <h3>À l’est et à l’ouest, un soleil rasant</h3>
+      <p>En décembre, le soleil reste au sud et ne fait qu’effleurer ces murs. Au premier étage, <span data-mesure="est.1.entre">75 %</span> des façades est et <span data-mesure="ouest.1.entre">72 %</span> des façades ouest ne le reçoivent jamais à moins de 65° de face, l’angle au-delà duquel il n’entre presque plus dans une pièce.</p>
+      <h3>Juin ne vaut pas mieux que mars</h3>
+      <p>En été, le soleil se lève au nord-est et se couche au nord-ouest : il commence et finit sa journée derrière un mur tourné vers le sud. Au cinquième étage, la façade du milieu reçoit <span data-mesure="sud.5.mois.2.10">8 h 45</span> par jour en mars et <span data-mesure="sud.5.mois.5.10">8 h 35</span> en juin.</p>
+      <h3>Le repère des architectes</h3>
+      <p>La norme européenne <a href="https://www.boutique.afnor.org/fr-fr/norme/nf-en-17037-a1/lumiere-naturelle-dans-les-batiments/fa203822/318515" rel="noopener">EN 17037</a> recommande qu’au moins une pièce du logement ait une heure et demie de soleil, un jour choisi entre le 1er février et le 21 mars. Le 21 mars, le plus favorable de ces jours, <span data-mesure="sud.0.mars21.0">72 %</span> des façades au sud y arrivent au rez-de-chaussée, <span data-mesure="sud.1.mars21.0">84 %</span> au premier étage. La norme compte le soleil dans la pièce ; sur le mur, comme ici, il y en a un peu plus.</p>
+    </div>
+    <div class="texte">
+      <h2>Le détail</h2>
+      <p id="chiffres-dit"></p>
+      <table class="chiffres" id="chiffres" aria-describedby="chiffres-dit"></table>
+      <p>Les données : <a href="/etages.json">etages.json</a>, à réutiliser librement en citant « Combien de soleil, d’après l’IGN ».</p>
+    </div>
+  </section>
+
+  <nav class="autres" aria-label="Les deux autres guides">
+    <a href="/voisin-construit"><b>Le voisin construit</b><span>Ce que son bâtiment prend à votre terrasse, et les délais pour agir.</span></a>
+    <a href="/ou-mettre-le-potager"><b>Où mettre le potager ?</b><span>Les heures de soleil de chaque coin d’un jardin, mois par mois.</span></a>
+  </nav>
+</main>
+<footer class="pied"><p><a class="marque" href="#adresse">Essayer avec votre adresse</a></p><p><a href="/#sources">Sources et confidentialité</a></p><p>Un site indépendant, sans lien avec l’IGN ni Météo-France.</p></footer>
+</body>
+</html>

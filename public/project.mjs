@@ -6,18 +6,18 @@ import { el, pills } from './tool.mjs';
 
 const RAD = Math.PI / 180, clamp = (a, b, v) => Math.max(a, Math.min(b, v));
 
-/** Draws the project on copies of the heights. Returns { near, bare, kinds, box } where box holds every changed cell, or null. */
+/** Draws the project on copies of the heights. Returns { near, bare, kinds, shown, box }: shown is for the model, where the new volumes have a kind of their own; box holds every changed cell, or is null. */
 export function drawn(place, blocks, gone) {
-  const { near, kinds, ground } = place, n = near.n, z = Float32Array.from(near.z), bare = Float32Array.from(place.bare), what = Uint8Array.from(kinds), box = [n, n, 0, 0], grow = (i, j) => { if (i < box[0]) box[0] = i; if (j < box[1]) box[1] = j; if (i > box[2]) box[2] = i; if (j > box[3]) box[3] = j; };
-  for (const k of gone) { const i = k % n, j = k / n | 0, low = at(ground, near.x0 + i * near.step, near.y0 - j * near.step); z[k] = Math.min(z[k], low); bare[k] = Math.min(bare[k], low); what[k] = KIND.ground; grow(i, j); }
+  const { near, kinds, ground } = place, n = near.n, z = Float32Array.from(near.z), bare = Float32Array.from(place.bare), what = Uint8Array.from(kinds), shown = Uint8Array.from(kinds), box = [n, n, 0, 0], grow = (i, j) => { if (i < box[0]) box[0] = i; if (j < box[1]) box[1] = j; if (i > box[2]) box[2] = i; if (j > box[3]) box[3] = j; };
+  for (const k of gone) { const i = k % n, j = k / n | 0, low = at(ground, near.x0 + i * near.step, near.y0 - j * near.step); z[k] = Math.min(z[k], low); bare[k] = Math.min(bare[k], low); what[k] = shown[k] = KIND.ground; grow(i, j); }
   for (const b of blocks) {
     const c = Math.cos(b.turn * RAD), s = Math.sin(b.turn * RAD), half = Math.hypot(b.wide, b.deep) / 2 + 1; b.base = at(ground, place.x + b.x, place.y + b.y);
     for (let j = Math.max(0, Math.floor((150 - b.y - half) * 2)); j <= Math.min(n - 1, Math.ceil((150 - b.y + half) * 2)); j++) for (let i = Math.max(0, Math.floor((b.x + 150 - half) * 2)); i <= Math.min(n - 1, Math.ceil((b.x + 150 + half) * 2)); i++) {
       const x = i / 2 - 150 - b.x, y = 150 - j / 2 - b.y, u = x * c + y * s, v = -x * s + y * c; if (Math.abs(u) > b.wide / 2 || Math.abs(v) > b.deep / 2) continue;
-      const top = b.base + b.high + (b.roof === 'pente' ? b.rise * (1 - Math.abs(v) / (b.deep / 2)) : 0), k = j * n + i; if (top > z[k]) { z[k] = top; what[k] = KIND.building; } if (top > bare[k]) bare[k] = top; grow(i, j);
+      const top = b.base + b.high + (b.roof === 'pente' ? b.rise * (1 - Math.abs(v) / (b.deep / 2)) : 0), k = j * n + i; if (top > z[k]) { z[k] = top; what[k] = KIND.building; shown[k] = 9; } if (top > bare[k]) bare[k] = top; grow(i, j);
     }
   }
-  return { near: z, bare, kinds: what, box: box[2] >= box[0] ? box : null };
+  return { near: z, bare, kinds: what, shown, box: box[2] >= box[0] ? box : null };
 }
 /** The cells of the tree or the building under a touch. */
 function whole(place, x, y, reach) {
@@ -49,7 +49,7 @@ export function projectPanel(app) {
   /** The heights change at once on the model; the numbers follow. */
   function redraw() {
     const place = app.place, got = drawn(place, blocks, gone), old = last; last = got.box; const all = [got.box, old].filter(Boolean); if (!all.length) return;
-    const changed = { ...place, near: { ...place.near, z: got.near }, bare: got.bare, kinds: got.kinds }, union = [Math.min(...all.map(b => b[0])), Math.min(...all.map(b => b[1])), Math.max(...all.map(b => b[2])), Math.max(...all.map(b => b[3]))]; panel.after = active() ? { place: changed, got } : null;
+    const changed = { ...place, near: { ...place.near, z: got.near }, bare: got.bare, kinds: got.kinds, shown: got.shown }, union = [Math.min(...all.map(b => b[0])), Math.min(...all.map(b => b[1])), Math.max(...all.map(b => b[2])), Math.max(...all.map(b => b[3]))]; panel.after = active() ? { place: changed, got } : null;
     model.change(shown === 'apres' ? changed : place, union); scene.wake(); clearTimeout(wait); wait = setTimeout(count, 40);
   }
   function count() {

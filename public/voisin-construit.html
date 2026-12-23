@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Le voisin construit : combien de soleil allez-vous perdre ?</title>
+<meta name="description" content="Déplacez un bâtiment autour d’une terrasse et lisez les heures de soleil qu’il lui prend, mois par mois. Puis : lire le panneau, consulter le permis en mairie, mesurer chez vous, et les délais pour agir.">
+<link rel="canonical" href="https://soleil.vantage-ledger.com/voisin-construit">
+<meta property="og:title" content="Le voisin construit : combien de soleil allez-vous perdre ?">
+<meta property="og:description" content="Déplacez un bâtiment autour d’une terrasse et lisez les heures de soleil qu’il lui prend, mois par mois.">
+<meta property="og:image" content="https://soleil.vantage-ledger.com/partage-voisin.jpg">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#FFC31F">
+<link rel="icon" href="/icone.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/affiche.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/kumbh.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/guide.css">
+<script type="module" src="/voisin.mjs"></script>
+</head>
+<body class="guide">
+<a class="evite" href="#contenu">Aller au texte</a>
+<header class="entete">
+  <a class="marque" href="/"><svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#FFF3DA"/><path d="M8.6 34 A18 18 0 0 0 31.4 6 L20 20 Z" fill="#5B57A6"/><circle cx="20" cy="20" r="18" fill="none" stroke="#241F55" stroke-width="3"/></svg><span>Combien de soleil</span></a>
+  <nav aria-label="Guides"><a href="/quel-etage">Quel étage</a><a href="/voisin-construit" aria-current="page">Le voisin</a><a href="/ou-mettre-le-potager">Le potager</a></nav>
+</header>
+
+<main id="contenu">
+  <section class="tete">
+    <div class="dire">
+      <h1>Le voisin construit</h1>
+      <p class="promesse">Au sud, un bâtiment prend le soleil d’hiver. À l’ouest, il prend les soirées d’été. Un bâtiment de neuf mètres, à dix mètres au sud d’une terrasse parisienne, ne lui laisse que <span data-calcul="Paris 9 10 0 12">2 h 40</span> de soleil en décembre, au lieu de <span data-calcul="Paris 0 10 0 12">8 h 10</span>. Les mêmes neuf mètres à l’ouest ne lui prennent rien en décembre, et <span data-calcul="Paris 9 10 90 6 perte">3 h</span> par jour en juin.</p>
+      <form class="recherche" id="recherche" role="search" autocomplete="off">
+        <label for="adresse">Essayer sur votre terrain</label>
+        <div class="champ"><input id="adresse" name="adresse" type="text" inputmode="text" enterkeyhint="search" placeholder="12 rue des Tilleuls, Dijon" role="combobox" aria-expanded="false" aria-controls="propositions" aria-autocomplete="list" autocapitalize="words" spellcheck="false"><button type="submit">Voir le soleil</button></div>
+        <ul class="propositions" id="propositions" role="listbox" aria-label="Adresses proposées" hidden></ul>
+        <p class="avis" id="avis" role="status"></p>
+        <p class="aussi">Le vrai quartier apparaît en maquette ; l’onglet « Un projet » y pose le bâtiment.</p>
+      </form>
+    </div>
+
+    <figure class="terrain">
+      <svg id="jardin" viewBox="0 0 660 650" role="group" aria-label="Une maison, sa terrasse au sud, et un bâtiment voisin à déplacer"></svg>
+      <figcaption id="perte-dit">Faites glisser le bâtiment. Le point rouge est votre terrasse ; en violet, les heures de soleil qu’il prend au sol en décembre.</figcaption>
+      <p class="legende" aria-hidden="true"><span><i class="garde"></i>heures que la terrasse garde</span> <span><i class="perd"></i>heures qu’elle perd</span></p>
+      <div class="barres" id="barres" role="group" aria-label="Heures de soleil de la terrasse, mois par mois"></div>
+      <p class="reste" id="reste" role="status"></p>
+      <div class="mesures trois-mesures">
+        <label class="reglage"><span>Hauteur</span><output id="haut-dit" for="haut">9 m</output><input type="range" autocomplete="off" id="haut" min="3" max="18" step="0.5" value="9"></label>
+        <label class="reglage"><span>Distance</span><output id="loin-dit" for="loin">10 m</output><input type="range" autocomplete="off" id="loin" min="6" max="20" step="1" value="10"></label>
+        <label class="reglage"><span>Côté</span><output id="cote-dit" for="cote">au sud</output><input type="range" autocomplete="off" id="cote" min="-180" max="180" step="5" value="0"></label>
+        <label class="choix">Ville <select autocomplete="off" id="lieu"></select></label>
+      </div>
+    </figure>
+  </section>
+
+  <section class="combien" id="combien">
+    <div class="texte">
+      <h2>Ce qu’il en reste, selon la hauteur et la distance</h2>
+      <p>Fin décembre, quand le soleil est au plus haut (vers 12 h 50 à Paris), l’ombre d’un bâtiment fait <span data-ombre="Paris 12">3,1</span> fois sa hauteur à Paris, <span data-ombre="Lyon 12">2,6</span> fois à Lyon et <span data-ombre="Marseille 12">2,3</span> fois à Marseille. Fin juin, moins de la moitié de sa hauteur.</p>
+      <label class="choix">Mois <select autocomplete="off" id="mois"></select></label>
+    </div>
+    <div><p class="tableau-dit" id="tableau-dit"></p><table class="tableau" id="tableau"></table></div>
+  </section>
+
+  <section class="etapes" id="etapes">
+    <h2>Avant les travaux, dans l’ordre</h2>
+    <ol class="pas">
+      <li><h3>Lire la hauteur sur le panneau</h3><p>Le permis doit être <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F1986" rel="noopener">affiché sur le terrain</a>. Le panneau donne la hauteur de la construction, en mètres depuis le sol naturel. Notez aussi la date du premier jour d’affichage : les délais partent de là, si le panneau reste en place deux mois de suite.</p></li>
+      <li><h3>Ouvrir le dossier à la mairie</h3><p>Dès que la décision est prise, <a href="https://www.cada.fr/administration/permis-de-construire" rel="noopener">toute personne qui le demande</a> peut consulter le dossier de permis. Cherchez le plan de masse, qui place le bâtiment sur le terrain avec sa longueur, sa largeur et sa hauteur, et le plan en coupe.</p></li>
+      <li><h3>Poser le bâtiment dans votre quartier</h3><p>Tapez votre adresse, touchez votre terrasse ou une fenêtre, puis ouvrez l’onglet « Un projet » et donnez au volume les mesures du plan. Vous lisez les heures avant et après, avec les vrais toits, les vrais arbres et la pente du terrain.</p><p><a class="plein" href="/#627130,6239180;ps,45,22,Terrasse;pf,30.2,28.4,1.6,172,Cuisine;b45,10,10,8,5.5,2.5,0">Ouvrir un exemple, à Bram</a></p></li>
+      <li><h3>Parler, avec des chiffres</h3><p>Un toit tourné d’un quart de tour, un étage en retrait, deux mètres de plus vers le fond : sur la maquette, chaque variante se compare en quelques secondes. Mieux vaut en discuter avant le premier coup de pelle.</p></li>
+    </ol>
+  </section>
+
+  <section class="droit" id="droit">
+    <h2>Ce que dit le droit</h2>
+    <div class="trois-textes">
+      <div><h3>Le soleil n’est pas protégé en soi</h3><p>« La loi ne protège ni la vue, ni l’ensoleillement », rappelait <a href="https://www.assemblee-nationale.fr/dyn/15/questions/QANR5L15QE4306" rel="noopener">le ministère en 2018</a>. Un permis se conteste s’il ne respecte pas les règles d’urbanisme et si le projet touche directement votre logement. C’est à vous de prouver cette gêne. Un recours jugé abusif peut coûter une amende, <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F20567" rel="noopener">jusqu’à 10 000 €</a>, et des dommages et intérêts.</p></div>
+      <div><h3>Deux mois pour saisir le tribunal</h3><p>À partir du premier jour d’affichage sur le terrain, vous avez <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F20567" rel="noopener">deux mois pour saisir le tribunal administratif</a>, et un mois pour écrire au maire. Écrire au maire n’allonge pas les deux mois. Dans les quinze jours qui suivent chaque recours, vous devez en envoyer une copie complète au voisin, en recommandé avec avis de réception, et aussi à la mairie si vous saisissez le tribunal. Sinon, le tribunal écarte le recours. Sans affichage, le délai est de six mois après la fin des travaux.</p></div>
+      <div><h3>Un permis en règle n’excuse pas tout</h3><p>Une perte de soleil considérable peut être reconnue comme <a href="https://www.assemblee-nationale.fr/dyn/15/questions/QANR5L15QE4306" rel="noopener">un trouble anormal de voisinage</a>, même avec un permis régulier. Depuis 2024, c’est <a href="https://www.anil.org/aj-troubles-du-voisinage-responsabilite-civile" rel="noopener">l’article 1253 du Code civil</a> : celui qui fait construire répond du dommage, sans qu’il faille prouver une faute. En ville, les juges l’accordent rarement : il faut s’attendre à voir construire. Avant ce procès-là, il faut tenter un accord : <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F1736" rel="noopener">le conciliateur de justice</a> est gratuit.</p></div>
+    </div>
+    <p class="reserve">Cette page informe, elle ne conseille pas. Pour votre cas, voyez un avocat ; un géomètre-expert ou un architecte constate les volumes réels. Règles relues sur les sites officiels en décembre 2026.</p>
+  </section>
+
+  <section class="methode" id="methode">
+    <div class="texte"><h2>Comment c’est calculé</h2>
+      <p>Le terrain de cette page est plat et imaginaire : une maison de 5,60 m sous le toit, sa terrasse au sud, un bâtiment à toit plat de 16 m sur 10. Le soleil suit sa vraie course dans la ville choisie, le 15 de chaque mois, regardée toutes les dix minutes, par ciel clair. La terrasse est mesurée à 60 cm du sol, hauteur d’une chaise longue.</p></div>
+    <div class="texte"><h2>Chez vous, c’est autre chose</h2>
+      <p>Une haie, une pente, l’immeuble d’à côté : ils prennent peut-être déjà ce soleil. À votre adresse, le calcul part des hauteurs mesurées au laser par l’IGN tous les cinquante centimètres, et il compte les nuages de votre région.</p></div>
+  </section>
+
+  <nav class="autres" aria-label="Les deux autres guides">
+    <a href="/quel-etage"><b>À quel étage a-t-on du soleil ?</b><span>Le soleil de décembre, mesuré étage par étage dans vingt villes.</span></a>
+    <a href="/ou-mettre-le-potager"><b>Où mettre le potager ?</b><span>Les heures de soleil de chaque coin d’un jardin, mois par mois.</span></a>
+  </nav>
+</main>
+<footer class="pied"><p><a class="marque" href="#adresse">Essayer avec votre adresse</a></p><p><a href="/#sources">Sources et confidentialité</a></p><p>Un site indépendant, sans lien avec l’IGN ni Météo-France.</p></footer>
+</body>
+</html>

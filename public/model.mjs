@@ -11,9 +11,9 @@ precision highp float; precision highp int; precision highp sampler2D; precision
 `;
 // The surface, read from the texture of heights: no vertex is stored anywhere.
 const SURFACE = `
-uniform sampler2D uHeights; uniform int uSkip; uniform float uStep; uniform float uHalf; uniform float uBase; uniform float uHole; uniform float uRise;
+uniform sampler2D uHeights; uniform ivec2 uFrom; uniform int uSkip; uniform float uStep; uniform float uHalf; uniform float uBase; uniform float uHole; uniform float uRise;
 float level(ivec2 c) { return texelFetch(uHeights, clamp(c, ivec2(0), textureSize(uHeights, 0) - 1), 0).r - uBase; }
-ivec2 cell() { return ivec2(gl_VertexID >> 1, gl_InstanceID + (gl_VertexID & 1)) * uSkip; }
+ivec2 cell() { return (uFrom + ivec2(gl_VertexID >> 1, gl_InstanceID + (gl_VertexID & 1))) * uSkip; }
 vec3 place(ivec2 c) { vec2 p = vec2(float(c.x) * uStep - uHalf, uHalf - float(c.y) * uStep); float z = level(c); if (uHole > 0. && max(abs(p.x), abs(p.y)) < uHole) z = -60.; return vec3(p, z * uRise); }
 `;
 const GROUND_VS = HEAD + SURFACE + `
@@ -44,10 +44,11 @@ void main() {
   float far = length(vAt.xy); if (far > uRadius) discard;
   vec3 g = normalize(cross(dFdx(vAt), dFdy(vAt))); if (dot(g, uEye - vAt) < 0.) g = -g;
   float wall = smoothstep(.62, .4, g.z); vec3 face_ = length(vWall) > .1 ? normalize(vec3(vWall, .06)) : g, n = normalize(mix(normalize(vNormal), face_, wall));
-  float kind = floor(texture(uKinds, vMap).r * 255. + .5), tree = kind == 3. ? 1. : 0., roof = kind == 2. ? 1. : 0., water = kind == 4. ? 1. : 0.;
+  // « ours »: a volume of the project, its walls too, although their foot lies over the cell next to it
+  float kind = floor(texture(uKinds, vMap).r * 255. + .5), tree = kind == 3. ? 1. : 0., ours = max(step(8.5, kind), wall * step(8.5, texture(uKinds, vMap + vec2(-face_.x, face_.y) * 1.5 / vec2(textureSize(uKinds, 0))).r * 255.)), roof = kind == 2. ? 1. : ours, water = kind == 4. ? 1. : 0.;
   vec3 plaster = mix(vec3(.93, .86, .74), vec3(1., .965, .9), max(roof, wall * (1. - tree)));
-  plaster = mix(plaster, vec3(.80, .83, .62), tree); plaster = mix(plaster, vec3(.62, .76, .86), water);
-  vec3 photo = lin(texture(uPhoto, vMap).rgb) * 1.5; photo = mix(photo, plaster * .82, wall * (1. - tree) * .75);
+  plaster = mix(plaster, vec3(.80, .83, .62), tree); plaster = mix(plaster, vec3(.62, .76, .86), water); plaster = mix(plaster, vec3(1., .30, .19), ours); // coral: what does not exist yet
+  vec3 photo = lin(texture(uPhoto, vMap).rgb) * 1.5; photo = mix(photo, plaster * .82, max(ours, wall * (1. - tree) * .75));
   vec3 body = mix(plaster, photo, uPhotoMix);
   float open = mix(texture(uOpen, vMap).r, 1., .12); open *= mix(1., .82, wall);
   float face = max(dot(n, uSun), 0.), sun = face > 0. ? lit(vAt + n * mix(.28, .95, wall)) * smoothstep(0., .10, face) * (.38 + .70 * face) : 0.;
@@ -152,7 +153,7 @@ export class Model {
   }
   /** A new place, or the same with a project drawn on it. */
   setPlace(place) {
-    const { near, around, kinds } = place; this.place = place; this.lean = place.lean;
+    const { near, around, shown: kinds = place.kinds } = place; this.place = place; this.lean = place.lean;
     const smooth = calm(near.z, near.n); this.surface = smooth; let low = Infinity;
     for (let j = 0; j < near.n; j += 3) for (let i = 0; i < near.n; i += 3) if (Math.hypot(i - 300, j - 300) < 282) low = Math.min(low, smooth[j * near.n + i]);
     const c = near.n / 2; this.base = Math.min(near.z[c * near.n + c], place.bare[c * near.n + c]); this.foot = low - this.base - 9; this.high = 0; for (let k = 0; k < smooth.length; k += 7) this.high = Math.max(this.high, smooth[k] - this.base);
@@ -164,7 +165,7 @@ export class Model {
   }
   /** The same place with other heights inside a box of cells [i0, j0, i1, j1]: a project being moved. Only the box is worked out and sent again. */
   change(place, [i0, j0, i1, j1]) {
-    const gl = this.gl, { near, kinds } = place, n = near.n; this.place = place; i0 = Math.max(0, i0 - 5); j0 = Math.max(0, j0 - 5); i1 = Math.min(n - 1, i1 + 5); j1 = Math.min(n - 1, j1 + 5); const box = [i0, j0, i1, j1];
+    const gl = this.gl, { near, shown: kinds = place.kinds } = place, n = near.n; this.place = place; i0 = Math.max(0, i0 - 5); j0 = Math.max(0, j0 - 5); i1 = Math.min(n - 1, i1 + 5); j1 = Math.min(n - 1, j1 + 5); const box = [i0, j0, i1, j1];
     calm(near.z, n, box, this.surface); facings(this.surface, n, near.step, box, this.faces); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) this.high = Math.max(this.high, this.surface[j * n + i] - this.base);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, n); gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, i0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, j0);
     for (const [name, format, type, data] of [['heights', gl.RED, gl.FLOAT, this.surface], ['facing', gl.RGBA, gl.UNSIGNED_BYTE, this.faces], ['kinds', gl.RED, gl.UNSIGNED_BYTE, kinds]]) { gl.bindTexture(gl.TEXTURE_2D, this.textures[name]); gl.texSubImage2D(gl.TEXTURE_2D, 0, i0, j0, i1 - i0 + 1, j1 - j0 + 1, format, type, data); }
@@ -208,8 +209,8 @@ export class Model {
     if (!this.cast) this.castShadows();
     gl.bindFramebuffer(gl.FRAMEBUFFER, target); gl.viewport(0, 0, w, h); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT); gl.bindVertexArray(this.none);
     { const { p, u } = this.table, e = Math.max(this.sun.el, 3) * RAD, s = this.toward(), l = -this.foot / Math.tan(e), k = Math.hypot(s[0], s[1]) || 1; gl.disable(gl.DEPTH_TEST); gl.useProgram(p); gl.uniformMatrix4fv(u.uBack, false, this.back); gl.uniform3fv(u.uEye, this.eye); gl.uniform1f(u.uFoot, this.foot); gl.uniform1f(u.uRadius, RADIUS); gl.uniform3fv(u.uTable, light.table); gl.uniform3fv(u.uTableShade, light.shade); gl.uniform2f(u.uCast, -s[0] / k * l, -s[1] / k * l); gl.uniform1f(u.uDay, light.day); gl.uniform1f(u.uRoseSize, this.roseSize ?? 1); gl.uniform1f(u.uLean, this.lean * RAD); gl.uniform1i(u.uRose, 0); bind(0, this.textures.rose); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); }
-    { const { p, u } = this.ground, n = this.place.near.n; gl.useProgram(p); this.light(u, light); gl.uniformMatrix4fv(u.uView, false, view); gl.uniform1i(u.uSkip, 1); gl.uniform1f(u.uStep, this.place.near.step); gl.uniform1f(u.uHalf, n * this.place.near.step / 2); gl.uniform1f(u.uBase, this.base); gl.uniform1f(u.uHole, 0); gl.uniform1f(u.uRise, this.rise); gl.uniform1f(u.uRadius, RADIUS); gl.uniform3fv(u.uEye, this.eye); gl.uniform1f(u.uPhotoMix, this.photoMix); gl.uniform1f(u.uLayerMix, this.layerMix);
-      for (const [i, name, key] of [[0, 'heights', 'uHeights'], [1, 'open', 'uOpen'], [2, 'kinds', 'uKinds'], [3, 'photo', 'uPhoto'], [4, 'layer', 'uLayer'], [6, 'facing', 'uFacing']]) { gl.uniform1i(u[key], i); bind(i, this.textures[name]); } gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * n, n - 1); }
+    { const { p, u } = this.ground, n = this.place.near.n, [i0, j0, i1, j1] = this.seen(); gl.useProgram(p); gl.uniform2i(u.uFrom, i0, j0); this.light(u, light); gl.uniformMatrix4fv(u.uView, false, view); gl.uniform1i(u.uSkip, 1); gl.uniform1f(u.uStep, this.place.near.step); gl.uniform1f(u.uHalf, n * this.place.near.step / 2); gl.uniform1f(u.uBase, this.base); gl.uniform1f(u.uHole, 0); gl.uniform1f(u.uRise, this.rise); gl.uniform1f(u.uRadius, RADIUS); gl.uniform3fv(u.uEye, this.eye); gl.uniform1f(u.uPhotoMix, this.photoMix); gl.uniform1f(u.uLayerMix, this.layerMix);
+      for (const [i, name, key] of [[0, 'heights', 'uHeights'], [1, 'open', 'uOpen'], [2, 'kinds', 'uKinds'], [3, 'photo', 'uPhoto'], [4, 'layer', 'uLayer'], [6, 'facing', 'uFacing']]) { gl.uniform1i(u[key], i); bind(i, this.textures[name]); } gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * (i1 - i0 + 1), j1 - j0); }
     { const { p, u } = this.rim; gl.useProgram(p); this.light(u, light); gl.uniformMatrix4fv(u.uView, false, view); gl.uniform1f(u.uBase, this.base); gl.uniform1f(u.uRise, this.rise); gl.uniform1f(u.uRadius, RADIUS); gl.uniform1f(u.uFoot, this.foot); gl.uniform1i(u.uHeights, 0); bind(0, this.textures.heights); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 2882); }
     if (this.dome.show && this.hoops.count) { const { p, u } = this.hoop; gl.useProgram(p); gl.bindVertexArray(this.hoops.vao); gl.uniformMatrix4fv(u.uView, false, view); gl.uniform2f(u.uScreen, w / 2, h / 2); gl.uniform3f(u.uCentre, this.dome.x, this.dome.y, this.dome.z); gl.uniform1f(u.uSize, this.dome.size); gl.uniform1f(u.uWide, 1.1 * this.ratio); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.hoops.count); gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(this.none); }
     this.dirty = false;
@@ -221,9 +222,14 @@ export class Model {
     const v = this.view, w = v[3] * x + v[7] * y + v[11] * z + v[15], r = this.canvas.getBoundingClientRect(); if (w <= 0) return null;
     return { x: ((v[0] * x + v[4] * y + v[8] * z + v[12]) / w * .5 + .5) * r.width, y: (.5 - (v[1] * x + v[5] * y + v[9] * z + v[13]) / w * .5) * r.height };
   }
-  ray(px, py) {
-    const r = this.canvas.getBoundingClientRect(), u = px / r.width * 2 - 1, v = 1 - py / r.height * 2, b = this.back, at = z => { const w = b[3] * u + b[7] * v + b[11] * z + b[15]; return [0, 1, 2].map(i => (b[i] * u + b[4 + i] * v + b[8 + i] * z + b[12 + i]) / w); };
-    return { from: this.eye, way: unit(sub(at(1), this.eye)) };
+  /** The point behind (u, v) of the picture, -1 to 1 from the left and from the bottom, as deep as the nearest thing that can be seen (z = -1) or the farthest (1). */
+  behind(u, v, z) { const b = this.back, w = b[3] * u + b[7] * v + b[11] * z + b[15]; return [0, 1, 2].map(i => (b[i] * u + b[4 + i] * v + b[8 + i] * z + b[12 + i]) / w); }
+  ray(px, py) { const r = this.canvas.getBoundingClientRect(); return { from: this.eye, way: unit(sub(this.behind(px / r.width * 2 - 1, 1 - py / r.height * 2, 1), this.eye)) }; }
+  /** The part of the grid that can be on the picture, [first column, first row, last column, last row]: from close by, or from above, most of the disc is out of sight, and drawing it all is what takes time. */
+  seen() {
+    const { n, step } = this.place.near, half = n * step / 2, X = [], Y = [];
+    for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const a = this.behind(u, v, -1), b = this.behind(u, v, 1); for (const z of [this.foot, Math.max(this.high, 0) + 1]) { const t = (z - a[2]) / (b[2] - a[2]); if (!(t >= 0 && t <= 1)) return [0, 0, n - 1, n - 1]; X.push(a[0] + t * (b[0] - a[0])); Y.push(a[1] + t * (b[1] - a[1])); } }
+    const in_ = k => Math.max(0, Math.min(n - 1, k)); return [in_(Math.floor((Math.min(...X) + half) / step) - 2), in_(Math.floor((half - Math.max(...Y)) / step) - 2), in_(Math.ceil((Math.max(...X) + half) / step) + 2), in_(Math.ceil((half - Math.min(...Y)) / step) + 2)];
   }
   height(x, y) { const n = this.place.near.n, i = Math.max(0, Math.min(n - 1, Math.round((x + 150) * 2))), j = Math.max(0, Math.min(n - 1, Math.round((150 - y) * 2))); return this.surface[j * n + i] - this.base; }
   /** What is under the pointer: { x, y, z, wall } on the disc, or null. */

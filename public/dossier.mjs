@@ -1,8 +1,8 @@
 // The file to keep: a PDF written here, in the browser. Nothing of it is sent anywhere.
 import { KIND, photograph } from './data.mjs';
 import { Pdf } from './pdf.mjs';
-import { calendarPixels, fr, hours, time, dayName, dayOn, MONTHS, MONTH_STARTS, side, INK, FROM, TO } from './charts.mjs';
-import { sunOf, total, season, light, minutesOn, monthsText, WHAT, FLOOR, LEAVES } from './spots.mjs';
+import { calendarPixels, fr, hours, time, dayName, dayOn, MONTHS, MONTH_STARTS, side, INK, FROM, TO, monthsText } from './charts.mjs';
+import { sunOf, total, season, light, minutesOn, WHAT, FLOOR, LEAVES } from './spots.mjs';
 import { el, drawSky } from './tool.mjs';
 import { lossPixels, along } from './project.mjs';
 import { terms, euros } from './vente.mjs';
@@ -12,12 +12,12 @@ const W = 595.28, M = 48, IN = W - 2 * M, DAYS = [31, 28.25, 31, 30, 31, 30, 31,
 const ABRIDGED = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const jpeg = (canvas, q = .86) => new Promise((yes, no) => canvas.toBlob(async b => b ? yes({ jpeg: new Uint8Array(await b.arrayBuffer()), w: canvas.width, h: canvas.height }) : no(new Error('jpeg')), 'image/jpeg', q));
 
-/** One picture of the model, w × h pixels, without disturbing what is on the screen. Returns the picture and where the spots fall on it. */
+/** One picture of the model, w × h pixels, and where the spots fall on it. The screen gets its own picture back at the next frame, once for all those that were asked for together. */
 async function shoot(app, { w, h, day, minutes, camera, shift = [0, 0], photo = 0, layer = null, dome = false, spots }) {
   const scene = app.scene, m = scene.model, c = m.canvas, keep = { camera: { ...m.camera }, shift: m.shift, dome: { ...m.dome }, photoMix: m.photoMix, layerMix: m.layerMix, ratio: m.ratio }, size = [c.width, c.height], out = document.createElement('canvas'); out.width = w; out.height = h; const pen = out.getContext('2d'); pen.imageSmoothingQuality = 'high';
   Object.assign(m.camera, { x: 0, y: 0, z: 0, fov: 30 }, camera); m.shift = shift; m.dome.show = dome; m.photoMix = photo; m.layerMix = layer ? 1 : 0; if (layer) m.setLayer(layer); m.ratio = 2; c.width = w * 2; c.height = h * 2; scene.lightAt(day, minutes); m.draw(); pen.drawImage(c, 0, 0, w, h);
   const marks = spots.map(s => m.spot(s.x, s.y, s.z - m.base));
-  Object.assign(m.camera, keep.camera); Object.assign(m.dome, keep.dome); Object.assign(m, { shift: keep.shift, photoMix: keep.photoMix, layerMix: keep.layerMix, ratio: keep.ratio }); [c.width, c.height] = size; if (layer) m.setLayer(null); scene.moveSun(); m.draw(); scene.marks();
+  Object.assign(m.camera, keep.camera); Object.assign(m.dome, keep.dome); Object.assign(m, { shift: keep.shift, photoMix: keep.photoMix, layerMix: keep.layerMix, ratio: keep.ratio }); [c.width, c.height] = size; if (layer) m.setLayer(null); m.matrices(...size); scene.moveSun();
   return { ...await jpeg(out), marks };
 }
 
@@ -58,7 +58,7 @@ export async function build(app, { title, reference, specimen = false, order = n
 
   // ——— shadows through the year ———
   const cam = (() => { const list = spots.length ? spots : [{ x: 0, y: 0 }], x = list.reduce((a, s) => a + s.x, 0) / list.length, w = list.reduce((a, s) => a + s.y, 0) / list.length, spread = Math.max(0, ...list.map(s => Math.max(Math.abs(s.x - x), Math.abs(s.y - w)))), half = Math.min(110, Math.max(34, spread + 22)), off = Math.hypot(x, w), pull = off + half * 1.1 > radius ? Math.max(0, radius - half * 1.1) / (off || 1) : 1; return { half, camera: { x: x * pull, y: w * pull, z: 0, turn: 180, tilt: 89.95, fov: 6, far: half / Math.tan(3 * Math.PI / 180) } }; })();
-  const plate = async (x, y, q, d, t) => { const s = await shot({ w: 420, h: 420, day: d, minutes: t, camera: cam.camera }); p.picture(s, x, y, q, q); s.marks.forEach(([u, v], i) => { if (u > .02 && u < .98 && v > .02 && v < .98) pin(x + u * q, y + v * q, i + 1, 5); }); }, TIMES = [[DECEMBER, '21 décembre', [600, 720, 840, 960]], [MARCH, '21 mars', [540, 720, 900, 1020]], [JUNE, '21 juin', [540, 720, 900, 1080]]];
+  const above = (d, t) => shot({ w: 420, h: 420, day: d, minutes: t, camera: cam.camera }), plate = (s, x, y, q) => { p.picture(s, x, y, q, q); s.marks.forEach(([u, v], i) => { if (u > .02 && u < .98 && v > .02 && v < .98) pin(x + u * q, y + v * q, i + 1, 5); }); }, TIMES = [[DECEMBER, '21 décembre', [600, 720, 840, 960]], [MARCH, '21 mars', [540, 720, 900, 1020]], [JUNE, '21 juin', [540, 720, 900, 1080]]];
   const show = app.panels.projet.show, gap = 8;
   if (project) {
     p.page(); y = H('Le projet étudié', 66); for (const [i, b] of project.blocks.entries()) y = P(`${project.blocks.length > 1 ? `Bâtiment ${i + 1}` : 'Bâtiment'} de ${long(b.wide)} m sur ${long(b.deep)} m, murs de ${long(b.high)} m${b.roof === 'pente' ? `, toit à deux pentes montant à ${long(Math.round((b.high + b.rise) * 10) / 10)} m` : ', toit plat'}, grand côté ${along(b)}.`, M, y + 4, IN); if (project.gone) y = P(`Arbres ou bâtiments enlevés, sur ${long(Math.round(project.gone / 4))} m² au sol.`, M, y + 4, IN); y += 12;
@@ -66,14 +66,15 @@ export async function build(app, { title, reference, specimen = false, order = n
     for (const s of spots.filter(s => s.before)) for (const [q, n] of [[11, 'décembre'], [2, 'mars'], [5, 'juin']]) { const u = months(s.before)[q], v = months(s.result)[q], d = Math.round((v - u) / 5) * 5; p.line([[M, y], [W - M, y]], { colour: q === 11 ? INK.ink : RULE, width: q === 11 ? .9 : .6 }); y += 12.5; T(q === 11 ? s.name : '', M, y, { size: 9.5, font: 'gras' }); T(n, M + 160, y, { size: 9.5 }); T(day(u), cols[0], y, { size: 9.5, align: 1 }); T(day(v), cols[1], y, { size: 9.5, align: 1 }); T(Math.abs(d) < 5 ? 'pareil' : `${d < 0 ? '−' : '+'}\u00a0${hours(Math.abs(d))}`, cols[2], y, { size: 9.5, align: 1, font: 'gras' }); y += 5.5; }
     y += 14; const [u, v] = await app.panels.projet.both(), big = (IN - gap) / 2, reach = Math.min(72, Math.max(40, cam.half)), focus = project.blocks[0] ?? spots[0]; tell(.68);
     if (y + big + 40 > 800) { p.page(); y = 58; } T('Ce que le projet enlève', M, y + 8, { font: 'gras', size: 11 }); y += 16;
-    for (const [i, [q, n]] of [[11, 'décembre'], [2, 'mars']].entries()) { const { rgba, most } = lossPixels(u, v, place.near.z, version.place.near.z, q), pic = await shot({ w: 620, h: 620, day: JUNE, minutes: 840, layer: rgba, camera: { x: focus.x, y: focus.y, z: 0, turn: 180, tilt: 89.95, fov: 6, far: reach / Math.tan(3 * Math.PI / 180) } }), x = M + i * (big + gap); p.picture(pic, x, y, big, big); pic.marks.forEach(([a, b], j) => { if (a > .02 && a < .98 && b > .02 && b < .98) pin(x + a * big, y + b * big, j + 1, 6); }); T(`En ${n} : ${most * 60 < 5 ? 'rien' : `jusqu’à ${hours(most * 60)} par jour`}`, x, y + big + 14, { size: 9.5 }); } y += big + 24;
-    y = P(`Vues du dessus, le nord en haut, ${Math.round(2 * reach)} m de côté. Violet : du soleil en moins, d’autant plus foncé que la perte est grande. Jaune : du soleil en plus.`, M, y + 6, IN, { size: 9, colour: SOFT }) + 14;
+    const losses = await Promise.all([[11, 'décembre'], [2, 'mars']].map(async ([q, n]) => { const { rgba, most } = lossPixels(u, v, place.near.z, version.place.near.z, q); return { n, most, pic: await shot({ w: 620, h: 620, day: JUNE, minutes: 840, layer: rgba, camera: { x: focus.x, y: focus.y, z: 0, turn: 180, tilt: 89.95, fov: 6, far: reach / Math.tan(3 * Math.PI / 180) } }) }; }));
+    for (const [i, { n, most, pic }] of losses.entries()) { const x = M + i * (big + gap); p.picture(pic, x, y, big, big); pic.marks.forEach(([a, b], j) => { if (a > .02 && a < .98 && b > .02 && b < .98) pin(x + a * big, y + b * big, j + 1, 6); }); T(`En ${n} : ${most * 60 < 5 ? 'rien' : `jusqu’à ${hours(most * 60)} par jour`}`, x, y + big + 14, { size: 9.5 }); } y += big + 24;
+    y = P(`Vues du dessus, le nord en haut, ${Math.round(2 * reach)} m de côté. Violet : du soleil en moins, d’autant plus foncé que la perte est grande. Jaune : du soleil en plus.${project.blocks.length ? ' En corail, ce qui serait construit.' : ''}`, M, y + 6, IN, { size: 9, colour: SOFT }) + 14;
     const small = (IN - 5 * gap) / 6; if (y + small + 40 > 800) { p.page(); y = 58; }
-    for (const [i, [d, n, t]] of [[DECEMBER, '21 décembre', 720], [MARCH, '21 mars', 840], [JUNE, '21 juin', 1020]].entries()) { const x = M + i * 2 * (small + gap); T(`${n}, ${time(t)}`, x, y + 8, { font: 'gras', size: 9.5 }); for (const [j, [which, name]] of [['avant', 'Aujourd’hui'], ['apres', 'Avec le projet']].entries()) { show(which); await plate(x + j * (small + gap), y + 14, small, d, t); T(name, x + j * (small + gap), y + small + 25, { size: 8.5 }); } } show('apres'); tell(.75);
+    const thrice = [[DECEMBER, '21 décembre', 720], [MARCH, '21 mars', 840], [JUNE, '21 juin', 1020]]; for (const [j, [which, name]] of [['avant', 'Aujourd’hui'], ['apres', 'Avec le projet']].entries()) { show(which); const views = await Promise.all(thrice.map(([d, , t]) => above(d, t))); for (const [i, [, n, t]] of thrice.entries()) { const x = M + (2 * i + j) * (small + gap); if (!j) T(`${n}, ${time(t)}`, x, y + 8, { font: 'gras', size: 9.5 }); plate(views[i], x, y + 14, small); T(name, x, y + small + 25, { size: 8.5 }); } } show('apres'); tell(.75);
   }
   p.page(); y = H('Les ombres aux quatre saisons', 66) + 2; y = P(`Vues du dessus, le nord en haut, ${Math.round(2 * cam.half)} m de côté.${project ? ' Avec le projet.' : ''} Le 21 septembre, les ombres sont celles du 21 mars, trois quarts d’heure plus tard à la montre.`, M, y, IN, { size: 9.5, colour: SOFT }) + 10;
   const q = Math.min((IN - 2 * gap) / 3, (790 - y - 12) / 4 - 16), step = (IN - 3 * q) / 2 + q;
-  for (const [n, [d, name, times]] of TIMES.entries()) { T(name, M + n * step, y + 6, { font: 'gras', size: 12 }); for (const [i, t] of times.entries()) { const v = y + 13 + i * (q + 16); await plate(M + n * step, v, q, d, t); T(time(t), M + n * step, v + q + 11, { size: 9 }); } tell(.78 + .06 * (n + 1)); }
+  for (const [n, [d, name, times]] of TIMES.entries()) { T(name, M + n * step, y + 6, { font: 'gras', size: 12 }); const views = await Promise.all(times.map(t => above(d, t))); for (const [i, t] of times.entries()) { const v = y + 13 + i * (q + 16); plate(views[i], M + n * step, v, q); T(time(t), M + n * step, v + q + 11, { size: 9 }); } tell(.78 + .06 * (n + 1)); }
 
   // ——— how ———
   p.page(); y = H('Comment c’est calculé', 66) + 4; const about = (h, t) => { T(h, M, y, { font: 'gras', size: 11.5 }); y = P(t, M, y + 15, IN, { size: 10 }) + 10; };

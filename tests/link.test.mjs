@@ -10,3 +10,6 @@ test('a link cut or tampered with never breaks the page', () => {
   const odd = unpack('#627130,6239180;ps,NaN,2,a;ps,9999,2,b;pz,1,2,c;pf,1,2;b1,2,3;b0,0,1e9,-5,Infinity,2,0;b0,0,1e9,-5,99,2,720;o1,1,999;f<b>;ps,1,1,%E0%A4%A;ps,1,2,' + 'x'.repeat(500)); assert.equal(odd.leaves, 'toujours'); assert.deepEqual(odd.spots.map(s => s.name.length), [0, 40]); assert.deepEqual(odd.blocks, [{ x: 0, y: 0, wide: 50, deep: 2, high: 30, roof: 'pente', rise: 2, turn: 179 }]); assert.equal(odd.touches[0].reach, 15);
   assert.equal(unpack('#627130,6239180' + ';ps,1,1,a'.repeat(5000)).spots.length, 6);
 });
+test('a link can say what to open first, and only what exists', () => {
+  assert.equal(unpack('#627130,6239180;vavril').view, 'avril'); assert.equal(unpack('#627130,6239180;ps,1,1,a;vprojet').view, 'projet'); assert.equal(unpack('#627130,6239180;vconstructor').view, undefined); assert.equal(pack({ x: 627130, y: 6239180 }, unpack('#627130,6239180;vavril')), '#627130,6239180');
+});

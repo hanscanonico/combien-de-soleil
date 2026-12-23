@@ -1,9 +1,9 @@
 // The panel beside the model: one spot, the whole map, a project next door, the file to keep.
-import { pack } from './lien.mjs';
+import { pack, PERIODS } from './lien.mjs';
 import { KIND, buildings, flights } from './data.mjs';
 import { STATE } from './skyline.mjs';
-import { calendarPixels, hours, time, dayName, dayOn, MONTHS, MONTH_STARTS, side, INK, FROM, TO, EVERY, SLOTS, rampAt, rampCss, fr } from './charts.mjs';
-import { spotAt, windowAt, nameOf, sunOf, total, season, light, minutesOn, monthsText, WHAT, FLOOR, LEAVES } from './spots.mjs';
+import { calendarPixels, hours, time, dayName, dayOn, MONTHS, MONTH_STARTS, side, INK, FROM, TO, EVERY, SLOTS, rampAt, rampCss, fr, monthsText } from './charts.mjs';
+import { spotAt, windowAt, nameOf, sunOf, total, season, light, minutesOn, WHAT, FLOOR, LEAVES } from './spots.mjs';
 import { usual } from './clouds.mjs';
 import { projectPanel } from './project.mjs';
 import { dossierPanel } from './dossier.mjs';
@@ -31,6 +31,7 @@ export function wire(app) {
   app.restore = async study => {
     const place = app.place; app.leaves = study.leaves; for (const s of study.spots) { const at = { x: s.x, y: s.y, z: model.height(s.x, s.y), wall: false }; app.add(at, s.name || undefined, s.sort === 'fenetre' ? windowAt(place, s.x, s.y, s.facing, 0, s.up) : null); }
     if (study.blocks.length || study.touches.length) { if (study.touches.length) await outlines; if (app.place === place) { app.panels.projet.restore(study); if (app.spots.length) app.show('projet'); } }
+    if (app.place !== place) return; if (study.view === 'projet') app.show('projet'); else if (study.view) { app.panels.carte.over(study.view); app.show('carte'); }
   };
   app.add = (hit, name, ready = null) => {
     if (app.spots.length >= 6) app.remove(app.spots[0]); if (!app.spots.length && !name) app.count('endroit'); const spot = { ...(ready ?? spotAt(app.place, hit, model.base)), id: (app.serial = (app.serial ?? 0) + 1) }; spot.name = name ?? nameOf(spot, app.spots);
@@ -146,9 +147,9 @@ export function drawSky(app, canvas, sky, spot, { width = canvas.clientWidth, ra
 // ——— the whole map ———
 
 function mapPanel(app) {
-  const box = $('p-carte'), scene = app.scene, PERIODS = [['potager', 'Avril à septembre', [3, 4, 5, 6, 7, 8]], ['annee', 'L’année', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]], ['decembre', 'Décembre', [11]], ['mars', 'Mars', [2]], ['juin', 'Juin', [5]]]; let period = PERIODS[0], reading = null, values = null, running = null;
+  const box = $('p-carte'), scene = app.scene, LENGTHS = [31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]; let period = 'potager', reading = null, values = null, running = null;
   const tip = el('span', { class: 'lecture', hidden: true }); $('reperes').append(tip);
-  const mean = () => { const map = app.map.hours, cells = map.length / 12, out = new Float32Array(cells); let w = 0; for (const m of period[2]) { w += LENGTHS[m]; for (let k = 0, o = m; k < cells; k++, o += 12) out[k] += map[o] * LENGTHS[m]; } for (let k = 0; k < cells; k++) out[k] /= w; return out; };
+  const mean = () => { const map = app.map.hours, cells = map.length / 12, out = new Float32Array(cells); let w = 0; for (const m of PERIODS[period][1]) { w += LENGTHS[m]; for (let k = 0, o = m; k < cells; k++, o += 12) out[k] += map[o] * LENGTHS[m]; } for (let k = 0; k < cells; k++) out[k] /= w; return out; };
   const paint = () => { values = mean(); const rgba = new Uint8Array(values.length * 4), ramp = Array.from({ length: 256 }, (_, i) => rampAt(i / 16)); for (let k = 0; k < values.length; k++) { const c = ramp[Math.min(255, values[k] * 16 | 0)]; rgba[4 * k] = c[0]; rgba[4 * k + 1] = c[1]; rgba[4 * k + 2] = c[2]; rgba[4 * k + 3] = 255; } scene.model.setLayer(rgba); scene.wake(); };
   const current = () => !!app.map && app.map.version === app.now && app.map.leaves === app.leaves;
   const panel = {
@@ -156,13 +157,12 @@ function mapPanel(app) {
     leave() { scene.model.setLayer(null); scene.wake(); tip.hidden = true; values = null; },
     draw() {
       const ready = current();
-      box.replaceChildren(...[el('h2', {}, 'Le soleil partout à la fois'), el('p', {}, 'Combien d’heures de soleil par jour, tous les cinquante centimètres : sur l’herbe, les terrasses et les toits.'), pills('Période', PERIODS.map(p => [p[0], p[1]]), period[0], key => { period = PERIODS.find(p => p[0] === key); if (current()) paint(); }),
+      box.replaceChildren(...[el('h2', {}, 'Le soleil partout à la fois'), el('p', {}, 'Combien d’heures de soleil par jour, tous les cinquante centimètres : sur l’herbe, les terrasses et les toits.'), pills('Période', Object.entries(PERIODS).map(([key, [name]]) => [key, name]), period, key => { period = key; if (current()) paint(); }),
         el('div', {}, el('div', { class: 'echelle', style: `background:${rampCss()}` }), el('div', { class: 'graduations' }, ...[0, 3, 6, 9, 12].map(h => el('span', {}, `${h} h`)))), !ready && el('p', { class: 'attente', role: 'status', id: 'carte-attente' }, app.now ? 'Calcul des ombres de toute l’année…' : 'Il manque encore les rues voisines et les collines…'),
         ready && el('p', { class: 'petit' }, 'Passez sur la maquette pour lire un chiffre. Touchez pour voir le détail d’un endroit.'), ready && el('button', { class: 'plein', type: 'button', onclick: best }, 'Trouver le coin le plus ensoleillé'), ready && el('p', { class: 'petit' }, 'Cherché au sol, à moins de vingt mètres du centre de la vue.')].filter(Boolean));
     },
-    pick(hit) { app.show('endroit'); app.add(hit); }, fresh() {}, chosen() {},
+    over(key) { period = key; }, pick(hit) { app.show('endroit'); app.add(hit); }, fresh() {}, chosen() {},
   };
-  const LENGTHS = [31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   async function compute() {
     const version = app.now, leaves = app.leaves; if (running?.version === version && running.leaves === leaves) return; const mine = running = { version, leaves }; app.count('carte'); try { const map = await app.crew.map(version, { bareMonths: LEAVES[leaves], tell: s => { const p = $('carte-attente'); if (p && running === mine) p.textContent = `Calcul des ombres de toute l’année… ${Math.round(s * 100)} %`; } }); if (running !== mine || app.now !== version) return; app.map = { version, leaves, hours: map }; if (app.mode === 'carte' && current()) { panel.draw(); paint(); } } catch (e) { console.error(e); const p = $('carte-attente'); if (p && running === mine) p.textContent = 'Le calcul n’a pas abouti. Rechargez la page.'; } finally { if (running === mine) running = null; }
   }

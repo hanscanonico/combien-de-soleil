@@ -41,13 +41,13 @@ async function once(url, signal, late = 2500) {
     return body;
   } catch (e) { give(); throw e.errors?.find(f => f instanceof DataError) ?? e; } finally { clearTimeout(patience); signal?.removeEventListener('abort', give); }
 }
-/** The same, tried again twice when IGN is busy (429) or stumbles (5xx, network). */
+/** The same, tried again twice when IGN is busy (429), too slow for itself (408) or stumbles (5xx, network). */
 async function ask(url, signal) {
   for (let turn = 0; ; turn++) {
     try { return await once(url, signal); } catch (e) {
       if (signal?.aborted) throw e;
       const status = e.status ?? 0;
-      if (turn >= 2 || (status >= 400 && status < 429)) throw e instanceof DataError ? e : new DataError(e.message, 0);
+      if (turn >= 2 || (status >= 400 && status < 429 && status !== 408)) throw e instanceof DataError ? e : new DataError(e.message, 0);
       await pause(status === 429 ? 5200 : 700 * (turn + 1));
     }
   }

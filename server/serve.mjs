@@ -1,4 +1,4 @@
-// Serves the page and counts, day by day, how many models and files were made. An address never comes here: it stays in the visitor's browser.
+// Serves the pages and counts, day by day, how many models and files were made. An address never comes here: it stays in the visitor's browser.
 // node server/serve.mjs [port]      STATE: the folder of the counters (and of offre.json, once files are sold)      OLDER: the folder of the versions published before
 import http from 'node:http';
 import fs from 'node:fs';
@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { counters } from './compte.mjs';
 import { till } from './caisse.mjs';
 import { turnstile } from './tourniquet.mjs';
+import { HOME, password } from './annoncer.mjs';
 
 const TYPES = { html: 'text/html; charset=utf-8', mjs: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json; charset=utf-8', txt: 'text/plain; charset=utf-8', xml: 'application/xml; charset=utf-8', svg: 'image/svg+xml', jpg: 'image/jpeg', png: 'image/png', woff2: 'font/woff2', ttf: 'font/ttf', bin: 'application/octet-stream' };
 const SAFE = {
@@ -17,15 +18,16 @@ const SAFE = {
 };
 const FOREVER = 'public, max-age=31536000, immutable', FRESH = 'no-cache';
 
-export function site({ folder, state = null, base = 'https://soleil.vantage-ledger.com', live = false, older = null }) {
-  const count = counters(state), pay = till(state, base), may = { count: turnstile(150, 10), buy: turnstile(10, 10), ask: turnstile(80, 10) }, past = new Map();
-  let files, version, home;
+export function site({ folder, state = null, base = HOME, live = false, older = null }) {
+  const count = counters(state), word = password(state), pay = till(state, base), may = { count: turnstile(150, 10), buy: turnstile(10, 10), ask: turnstile(80, 10) }, past = new Map();
+  let files, version; const pages = new Map(); // '/quel-etage': the page of quel-etage.html
   const load = () => {
-    ({ files, version } = read(folder));
-    // everything the page needs is asked for under the version's own folder and kept for good; the modules are announced at once instead of one after the other
-    const needed = [], follow = name => { if (needed.includes(name) || !files.has(name)) return; needed.push(name); for (const [, to] of files.get(name).raw.toString().matchAll(/^import [^'"]*['"]\.\/([\w.-]+)['"]/gm)) follow(to); }; follow('page.mjs');
-    const text = files.get('index.html').raw.toString().replace(/(href|src)="\/([\w./-]+)"/g, (all, a, f) => files.has(f) ? `${a}="/v/${version}/${f}"` : all).replace('</head>', needed.slice(1).map(f => `<link rel="modulepreload" href="/v/${version}/${f}">`).join('\n') + '\n</head>');
-    home = pack('index.html', Buffer.from(text));
+    ({ files, version } = read(folder)); pages.clear();
+    // everything a page needs is asked for under the version's own folder and kept for good; its modules are announced at once instead of one after the other
+    for (const [name, f] of files) if (name.endsWith('.html')) {
+      const text = f.raw.toString(), needed = [], follow = m => { if (needed.includes(m) || !files.has(m)) return; needed.push(m); for (const [, to] of files.get(m).raw.toString().matchAll(/^import [^'"]*['"]\.\/([\w.-]+)['"]/gm)) follow(to); }; for (const [, m] of text.matchAll(/<script type="module" src="\/([\w.-]+)"/g)) follow(m);
+      pages.set(name === 'index.html' ? '/' : '/' + name.slice(0, -5), pack(name, Buffer.from(text.replace(/(href|src)="\/([\w./-]+)"/g, (all, a, to) => files.has(to) ? `${a}="/v/${version}/${to}"` : all).replace('</head>', needed.slice(1).map(m => `<link rel="modulepreload" href="/v/${version}/${m}">`).join('\n') + '\n</head>'))));
+    }
   };
   load();
   // a page opened before the site changed goes on asking for the modules of its own version
@@ -50,13 +52,15 @@ export function site({ folder, state = null, base = 'https://soleil.vantage-ledg
         return say(q, r, 404, {});
       }
       if (q.method !== 'GET' && q.method !== 'HEAD') { r.writeHead(405, { ...SAFE, allow: 'GET, HEAD, POST' }); return r.end(); }
-      if (p === '/') return send(q, r, 200, home, FRESH);
+      if (pages.has(p)) return send(q, r, 200, pages.get(p), FRESH);
+      const plain = p.replace(/(\/index)?\.html$|\/$/, '') || '/'; if (pages.has(plain)) { r.writeHead(301, { ...SAFE, location: plain, 'cache-control': FRESH }); return r.end(); }
       if (p === '/api/sante') return say(q, r, 200, { version });
       if (p === '/api/achat') return may.ask(who) ? say(q, r, 200, await pay.paid(new URL(q.url, 'http://x').searchParams.get('recu'))) : say(q, r, 429, {});
       if (p === '/offre.json') return say(q, r, 200, pay.offer());
       if (p === '/robots.txt') return say(q, r, 200, `User-agent: *\nDisallow: /api/\nSitemap: ${base}/sitemap.xml\n`, 'txt');
-      if (p === '/sitemap.xml') return say(q, r, 200, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${base}/</loc></url></urlset>\n`, 'xml');
-      const v = /^\/v\/([0-9a-f]{12})\/(.+)$/.exec(p), name = v ? v[2] : p.slice(1), from = !v || v[1] === version || live ? files : past.get(v[1]); if (from?.has(name) && name !== 'index.html' && name !== 'offre.json') return send(q, r, 200, from.get(name), v && !(live && v[1] !== version) ? FOREVER : FRESH);
+      if (word && p === `/${word}.txt`) return say(q, r, 200, word, 'txt');
+      if (p === '/sitemap.xml') return say(q, r, 200, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[...pages.keys()].sort().map(at => `<url><loc>${base}${at}</loc></url>`).join('')}</urlset>\n`, 'xml');
+      const v = /^\/v\/([0-9a-f]{12})\/(.+)$/.exec(p), name = v ? v[2] : p.slice(1), from = !v || v[1] === version || live ? files : past.get(v[1]); if (from?.has(name) && !name.endsWith('.html') && name !== 'offre.json') return send(q, r, 200, from.get(name), v && !(live && v[1] !== version) ? FOREVER : FRESH);
       return send(q, r, 404, pack('x.html', Buffer.from(LOST), false), 'no-store');
     } catch (e) { console.error(p404(q.url), e); if (!r.headersSent) say(q, r, 500, 'Une panne ici. Réessayez dans une minute.', 'txt'); else r.end(); }
   }).on('close', () => count.save());

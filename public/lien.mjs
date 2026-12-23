@@ -10,6 +10,8 @@ export function pack(place, { spots = [], blocks = [], touches = [], leaves = 't
   return '#' + parts.join(';');
 }
 
+/** What the map of the hours can show: its name in a link, its name on the button, its months. */
+export const PERIODS = { potager: ['Avril à septembre', [3, 4, 5, 6, 7, 8]], annee: ['L’année', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]], mars: ['Mars', [2]], avril: ['Avril', [3]], juin: ['Juin', [5]], septembre: ['Septembre', [8]], decembre: ['Décembre', [11]] };
 /** Null when it is not a place. What does not make sense is left out: a link may have been cut, or tampered with. */
 export function unpack(hash) {
   const [first, ...rest] = String(hash).replace(/^#/, '').split(';'), at = /^(\d{5,7}),(\d{7})$/.exec(first); if (!at) return null;
@@ -17,6 +19,7 @@ export function unpack(hash) {
   for (const part of rest.slice(0, 60)) {
     const kind = part[0], bits = part.slice(1).split(','), v = bits.map(Number);
     if (kind === 'f' && LEAVES.includes(bits[0])) out.leaves = bits[0];
+    if (kind === 'v' && (bits[0] === 'projet' || Object.hasOwn(PERIODS, bits[0]))) out.view = bits[0]; // what to open first: the project, or the map for these months. Only a link written by hand says it
     if (kind === 'p' && out.spots.length < 6) {
       const sort = Object.keys(SORTS).find(k => SORTS[k] === bits[0]), wall = sort === 'fenetre', numbers = v.slice(1, wall ? 5 : 3); if (!sort || numbers.length < (wall ? 4 : 2) || !numbers.every(Number.isFinite) || !inside(v[1], v[2])) continue; let name = ''; try { name = decodeURIComponent(bits[wall ? 5 : 3] ?? ''); } catch { /* cut in the middle of a letter */ }
       out.spots.push({ sort, x: v[1], y: v[2], ...(wall ? { up: Math.max(.8, Math.min(300, v[3])), facing: Math.round(((v[4] % 360 + 360) % 360) * 100) / 100 } : {}), name: name.trim().slice(0, 40) });

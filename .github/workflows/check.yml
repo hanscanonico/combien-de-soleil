@@ -1,10 +1,11 @@
 name: Checks
 on:
-  pull_request:
-  push:
-    branches: [main]
+  pull_request: # main only ever receives a commit that has passed here
 permissions:
   contents: read
+concurrency: # a newer push makes the checks of the older one useless
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   parts: # the sun, the shadows, the links, the file, the server and the till, over an invented corner of France
     runs-on: ubuntu-latest
@@ -15,6 +16,7 @@ jobs:
         with: { node-version: 24 }
       - run: node --test tests/*.test.mjs
       - run: node tools/typo.mjs --check
+      - run: node tools/etages.mjs page --check && node tools/jardins.mjs --check && node tools/roi.mjs page --check # the figures quoted in the guides are those calculated
   page: # the same corner, walked through in a real browser
     runs-on: ubuntu-latest
     timeout-minutes: 20

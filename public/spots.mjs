@@ -76,11 +76,4 @@ export function obstacles(sky, table, cells, place) {
     return { kind: o.kind, hours: o.hours, az, side: side(az), far: o.close, when, x: o.px / o.hours - place.x, y: o.py / o.hours - place.y };
   });
 }
-const SHORT = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-/** « de novembre à février » */
-export function monthsText(list) {
-  if (!list.length) return ''; if (list.length >= 11) return 'toute l’année'; const has = new Set(list), start = list.find(m => !has.has((m + 11) % 12)); let end = start; while (has.has((end + 1) % 12)) end = (end + 1) % 12;
-  const run = (end - start + 12) % 12 + 1; if (run < list.length) { const second = list.find(m => !has.has((m + 11) % 12) && m !== start); let e2 = second; while (has.has((e2 + 1) % 12)) e2 = (e2 + 1) % 12; return `surtout en ${SHORT[start]} et en ${SHORT[second]}`; }
-  return run === 1 ? `en ${SHORT[start]}` : run === 2 ? `en ${SHORT[start]} et ${SHORT[end]}` : `${/^[aeiouéèo]/.test(SHORT[start]) ? 'd’' : 'de '}${SHORT[start]} à ${SHORT[end]}`;
-}
 export const WHAT = { [KIND.tree]: 'Arbres', [KIND.building]: 'Bâtiment', [KIND.relief]: 'Relief', [KIND.water]: 'Bâtiment' };

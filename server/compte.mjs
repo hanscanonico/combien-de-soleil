@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const THINGS = ['visite', 'maquette', 'endroit', 'carte', 'projet', 'dossier', 'lien', 'achat'];
+export const THINGS = ['visite', 'etage', 'voisin', 'potager', 'maquette', 'endroit', 'carte', 'projet', 'dossier', 'lien', 'achat'];
 export const today = () => new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date());
 
 export function counters(folder, { every = 10000, most = 30 } = {}) {

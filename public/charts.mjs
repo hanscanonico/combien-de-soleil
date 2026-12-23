@@ -40,3 +40,9 @@ export const MONTH_STARTS = year => Array.from({ length: 13 }, (_, m) => (Date.U
 
 const SIDES = ['au nord', 'au nord-est', 'à l’est', 'au sud-est', 'au sud', 'au sud-ouest', 'à l’ouest', 'au nord-ouest'];
 export const side = az => SIDES[Math.round((az % 360 + 360) % 360 / 45) % 8];
+/** « de novembre à février » */
+export function monthsText(list) {
+  if (!list.length) return ''; if (list.length >= 11) return 'toute l’année'; const has = new Set(list), start = list.find(m => !has.has((m + 11) % 12)); let end = start; while (has.has((end + 1) % 12)) end = (end + 1) % 12;
+  const run = (end - start + 12) % 12 + 1; if (run < list.length) { const second = list.find(m => !has.has((m + 11) % 12) && m !== start); let e2 = second; while (has.has((e2 + 1) % 12)) e2 = (e2 + 1) % 12; return `surtout en ${MONTHS[start]} et en ${MONTHS[second]}`; }
+  return run === 1 ? `en ${MONTHS[start]}` : run === 2 ? `en ${MONTHS[start]} et ${MONTHS[end]}` : `${/^[aeiouéèo]/.test(MONTHS[start]) ? 'd’' : 'de '}${MONTHS[start]} à ${MONTHS[end]}`;
+}

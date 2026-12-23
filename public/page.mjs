@@ -2,7 +2,8 @@ import { unpack } from './lien.mjs';
 import { Scene } from './scene.mjs';
 import { village } from './village.mjs';
 import { Crew } from './crew.mjs';
-import { openPlace, suggest, search, nearest, photograph, DataError } from './data.mjs';
+import { openPlace, nearest, photograph, DataError } from './data.mjs';
+import { addressField, covered, ELSEWHERE } from './adresse.mjs';
 import { toLambert, fromLambert, clock, dayOf } from './sun.mjs';
 import { time, dayName, dayOn, MONTH_STARTS, FROM, TO, INK } from './charts.mjs';
 
@@ -83,31 +84,7 @@ front.title = document.title;
 
 // ——— addresses ———
 
-const field = $('adresse'), list = $('propositions'), notice = $('avis'); let offers = [], chosen = -1, asked, wait;
-const say = text => { notice.textContent = text; };
-function show(found) {
-  offers = found; chosen = -1; list.replaceChildren(...found.map((o, i) => { const li = document.createElement('li'); li.id = 'proposition-' + i; li.role = 'option'; li.textContent = o.label; li.setAttribute('aria-selected', 'false'); li.addEventListener('pointerdown', e => { e.preventDefault(); go(o); }); return li; }));
-  list.hidden = !found.length; field.setAttribute('aria-expanded', String(!!found.length)); field.removeAttribute('aria-activedescendant');
-}
-field.addEventListener('input', () => {
-  clearTimeout(wait); asked?.abort(); say(''); const text = field.value.trim(); if (text.length < 4) return show([]);
-  wait = setTimeout(async () => { const mine = asked = new AbortController(); try { const found = await suggest(text, { signal: mine.signal }); if (asked === mine) show(found.slice(0, 5)); } catch (e) { if (!mine.signal.aborted) show([]); } }, 220);
-});
-field.addEventListener('keydown', e => {
-  if (e.key === 'Escape') return show([]);
-  if ((e.key !== 'ArrowDown' && e.key !== 'ArrowUp') || !offers.length) return; e.preventDefault(); chosen = (chosen + (e.key === 'ArrowDown' ? 1 : -1) + offers.length) % offers.length;
-  [...list.children].forEach((li, i) => li.setAttribute('aria-selected', String(i === chosen))); field.setAttribute('aria-activedescendant', 'proposition-' + chosen);
-});
-field.addEventListener('blur', () => setTimeout(() => show([]), 150));
-$('recherche').addEventListener('submit', async e => {
-  e.preventDefault(); if (chosen >= 0) return go(offers[chosen]); const text = field.value.trim(); if (!text) { field.focus(); return say('Tapez d’abord une adresse : un numéro, une rue, une commune.'); }
-  clearTimeout(wait); asked?.abort(); say('Recherche de l’adresse…');
-  try { const found = await search(text); if (!found || found.score < .35) return say('Cette adresse est introuvable. Ajoutez le code postal ou la commune.'); go(found); } catch { say('Le service d’adresses de l’IGN ne répond pas. Réessayez dans un instant.'); }
-});
-$('ici').addEventListener('click', () => {
-  if (!navigator.geolocation) return say('Votre navigateur ne donne pas la position. Tapez l’adresse.'); say('Recherche de votre position…');
-  navigator.geolocation.getCurrentPosition(async ({ coords }) => { const label = await nearest(coords.longitude, coords.latitude).catch(() => null); go({ lon: coords.longitude, lat: coords.latitude, label: label ? 'Près du ' + label : 'Autour de vous' }); }, () => say('Position refusée ou introuvable. Tapez l’adresse.'), { enableHighAccuracy: true, timeout: 12000 });
-});
+const { field, say, close } = addressField(go);
 for (const b of document.querySelectorAll('[data-lieu]')) b.addEventListener('click', () => { const [x, y] = b.dataset.lieu.split(',').map(Number), [lon, lat] = fromLambert(x, y); go({ lon, lat, x, y, label: b.dataset.nom }); });
 $('autre-adresse').addEventListener('click', () => { location.hash = ''; front(); setTimeout(() => field.select(), 60); });
 
@@ -117,7 +94,7 @@ $('autre-adresse').addEventListener('click', () => { location.hash = ''; front()
 app.count = what => { if (!navigator.webdriver) navigator.sendBeacon?.('/api/compte/' + what); };
 
 function go({ lon, lat, label, x, y }) {
-  show([]); if (!(lon > -5.6 && lon < 9.9 && lat > 41.2 && lat < 51.3)) return say('Pour le moment, seulement la France métropolitaine et la Corse.');
+  close(); if (!covered(lon, lat)) return say(ELSEWHERE);
   if (x === undefined) [x, y] = toLambert(lon, lat); x = Math.round(x); y = Math.round(y); app.label = label ?? ''; const hash = `#${x},${y}`; if (location.hash.split(';')[0] !== hash) history.pushState({ label: app.label }, '', hash); arrive(x, y);
 }
 let coming, serial = 0;
@@ -136,9 +113,11 @@ async function arrive(x, y, study = null) {
     app.panels.endroit.fault(none ? 'L’IGN n’a pas de relevé des hauteurs à cet endroit. Essayez une adresse voisine, en France métropolitaine ou en Corse.' : 'Les serveurs de l’IGN ne répondent pas pour le moment. Réessayez dans une minute.', none ? null : () => arrive(x, y, study));
   }
 }
+/** The name of an address typed on one of the guides, which this tab keeps for the front page. */
+function brought(hash) { try { const { hash: at, label } = JSON.parse(sessionStorage.getItem('lieu') ?? '{}'); return at === hash ? label : ''; } catch { return ''; } }
 function route() {
   const study = unpack(location.hash); if (!study) { if (app.view !== 'accueil') front().then(() => { if (location.hash.length > 1) document.querySelector(CSS.escape ? '#' + CSS.escape(location.hash.slice(1)) : 'body')?.scrollIntoView(); }); return; }
-  const { x, y } = study; app.label = history.state?.label ?? ''; arrive(x, y, study); if (!app.label) nearest(...fromLambert(x, y)).then(l => { if (l && !app.label) { app.label = 'Près du ' + l; $('lieu-nom').textContent = app.label; document.title = `${app.label} : combien de soleil`; } }).catch(() => {});
+  const { x, y } = study; app.label = history.state?.label ?? brought(`#${x},${y}`); arrive(x, y, study); if (!app.label) nearest(...fromLambert(x, y)).then(l => { if (l && !app.label) { app.label = 'Près du ' + l; $('lieu-nom').textContent = app.label; document.title = `${app.label} : combien de soleil`; } }).catch(() => {});
 }
 addEventListener('popstate', () => { if (scene) route(); });
 

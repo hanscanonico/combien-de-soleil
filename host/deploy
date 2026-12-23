@@ -1,0 +1,17 @@
+#!/bin/sh
+# Puts what is on GitHub's main branch on the computer that serves the site.
+#   host/deploy <its ssh name>
+# The repository is private and that computer holds no key to it: the files go there from here.
+# Each version has its own folder, so going back is one line (see README). The counters and the till live apart, in state/, and are never touched.
+set -eu
+to=${1:?the ssh name of the computer that serves the site}
+cd "$(dirname "$0")/.."
+git fetch -q origin main
+rev=$(git rev-parse --short=12 origin/main)
+git archive origin/main public server host | ssh "$to" "set -eu
+  home=\$HOME/.local/share/soleil; new=\$home/versions/$rev
+  mkdir -p \"\$new\" \"\$home/state\"; chmod 700 \"\$home/state\"; tar -x -C \"\$new\"
+  cd \"\$new/host\"; STATE=\"\$home/state\" RUN_AS=\"\$(id -u):\$(id -g)\" docker compose up -d --wait --remove-orphans 2>&1 | tail -3
+  ln -sfn \"\$new\" \"\$home/now\"
+  cd \"\$home/versions\"; ls -t | tail -n +4 | while read -r old; do rm -rf -- \"./\${old:?}\"; done
+  wget -q -O - http://127.0.0.1:8170/api/sante; echo"

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Combien de soleil chez vous ? Jardin, terrasse, fenêtre : les heures de soleil à votre adresse</title>
+<meta name="description" content="Tapez une adresse en France : votre quartier apparaît en maquette, avec chaque toit et chaque arbre. Touchez une terrasse, un potager ou une fenêtre et lisez ses heures de soleil, mois par mois.">
+<link rel="canonical" href="https://soleil.vantage-ledger.com/">
+<meta property="og:title" content="Combien de soleil chez vous ?">
+<meta property="og:description" content="Votre quartier en maquette, chaque toit et chaque arbre, et les heures de soleil de votre terrasse, mois par mois.">
+<meta property="og:image" content="https://soleil.vantage-ledger.com/partage.jpg">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#FFC31F">
+<link rel="icon" href="/icone.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/affiche.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/kumbh.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/page.mjs"></script>
+</head>
+<body data-vue="accueil">
+<a class="evite" href="#adresse">Aller à la recherche d’adresse</a>
+
+<header class="haut">
+  <a class="marque" href="/"><svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#FFF3DA"/><path d="M8.6 34 A18 18 0 0 0 31.4 6 L20 20 Z" fill="#5B57A6"/><circle cx="20" cy="20" r="18" fill="none" stroke="#241F55" stroke-width="3"/></svg><span>Combien de soleil</span></a>
+  <nav aria-label="Sur cette page"><a href="#usages">À quoi ça sert</a><a href="#preuve">Est-ce juste ?</a><a href="#sources">Sources</a></nav>
+</header>
+
+<main>
+  <section class="scene" id="scene" aria-label="Maquette">
+    <canvas id="maquette" tabindex="0" role="application" aria-label="Maquette en relief. Flèches pour tourner, plus et moins pour approcher, Entrée pour choisir l’endroit au centre."></canvas>
+    <div class="reperes" id="reperes">
+      <span class="arceau" data-arc="juin">juin</span><span class="arceau" data-arc="mars">mars et septembre</span><span class="arceau" data-arc="decembre">décembre</span>
+      <span class="viseur" id="viseur" aria-hidden="true"></span>
+      <button class="soleil" id="soleil" type="button" aria-label="Le soleil. Faites-le glisser pour changer l’heure et la saison ; au clavier, flèches gauche et droite pour l’heure, haut et bas pour la saison."></button>
+      <span class="heure-soleil" id="heure-soleil" aria-hidden="true"></span><span class="glisser" id="glisser" aria-hidden="true">Faites glisser le soleil</span>
+    </div>
+
+    <div class="entree">
+      <h1>Combien de soleil chez vous ?</h1>
+      <p class="promesse">Tapez une adresse en France. Votre quartier apparaît en maquette, avec chaque toit et chaque arbre. Touchez la terrasse, le potager ou une fenêtre, et lisez ses heures de soleil, mois par mois.</p>
+      <form class="recherche" id="recherche" role="search" autocomplete="off">
+        <label for="adresse">Votre adresse</label>
+        <div class="champ"><input id="adresse" name="adresse" type="text" inputmode="text" enterkeyhint="search" placeholder="12 rue des Tilleuls, Dijon" role="combobox" aria-expanded="false" aria-controls="propositions" aria-autocomplete="list" autocapitalize="words" spellcheck="false"><button type="submit">Voir le soleil</button></div>
+        <ul class="propositions" id="propositions" role="listbox" aria-label="Adresses proposées" hidden></ul>
+        <p class="avis" id="avis" role="status"></p>
+        <p class="aussi"><button class="lien" type="button" id="ici">Je suis sur place</button> <button class="lien" type="button" data-lieu="627960,6238675" data-nom="Bram, Aude">Essayer avec Bram, le village de la maquette</button></p>
+      </form>
+    </div>
+
+    <div class="cadre" id="cadre"></div>
+
+    <div class="vues" role="group" aria-label="Vue de la maquette">
+      <button type="button" id="vue-photo" aria-pressed="false">Photo</button>
+      <button type="button" id="vue-dessus" aria-pressed="false">De dessus</button>
+      <button type="button" id="vue-plus" aria-label="Approcher">+</button>
+      <button type="button" id="vue-moins" aria-label="Éloigner">−</button>
+    </div>
+
+    <div class="temps" id="temps">
+      <button class="marche" id="marche" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path class="lire" d="M6 3.5v17l15-8.5z"/><path class="pause" d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg><span>La journée</span></button>
+      <div class="glissiere"><canvas id="bande-jour" aria-hidden="true"></canvas><input id="heure" type="range" min="300" max="1320" step="5" aria-label="Heure"></div>
+      <output id="heure-dite" for="heure"></output>
+      <div class="dates" role="group" aria-label="Dates repères"><button type="button" data-jour="">Aujourd’hui</button><button type="button" data-jour="6-21">21 juin</button><button type="button" data-jour="12-21">21 déc.</button></div>
+      <div class="glissiere"><canvas id="bande-annee" aria-hidden="true"></canvas><input id="jour" type="range" min="0" max="364" step="1" aria-label="Jour de l’année"></div>
+      <output id="jour-dit" for="jour"></output>
+    </div>
+  </section>
+
+  <aside class="fiche" id="fiche" aria-label="Réponses" hidden>
+    <div class="fiche-tete"><p id="lieu-nom"></p><button class="lien" type="button" id="autre-adresse">Changer d’adresse</button></div>
+    <div class="onglets" role="tablist" aria-label="Que voulez-vous savoir ?">
+      <button role="tab" id="o-endroit" aria-controls="p-endroit" aria-selected="true">Un endroit</button>
+      <button role="tab" id="o-carte" aria-controls="p-carte" aria-selected="false" tabindex="-1">La carte</button>
+      <button role="tab" id="o-projet" aria-controls="p-projet" aria-selected="false" tabindex="-1">Un projet</button>
+      <button role="tab" id="o-dossier" aria-controls="p-dossier" aria-selected="false" tabindex="-1">Le dossier</button>
+    </div>
+    <div class="panneau" role="tabpanel" id="p-endroit" aria-labelledby="o-endroit"></div>
+    <div class="panneau" role="tabpanel" id="p-carte" aria-labelledby="o-carte" hidden></div>
+    <div class="panneau" role="tabpanel" id="p-projet" aria-labelledby="o-projet" hidden></div>
+    <div class="panneau" role="tabpanel" id="p-dossier" aria-labelledby="o-dossier" hidden></div>
+  </aside>
+</main>
+
+<div id="suite">
+  <section class="usages" id="usages">
+    <h2>À quoi ça sert</h2>
+    <div class="trois">
+      <article><img src="/images/usage-carte.jpg" width="720" height="720" loading="lazy" alt="Un lotissement en maquette, coloré selon ses heures de soleil : jaune en plein soleil, orange puis violet au pied des haies et des murs."><h3>Placer le potager, la terrasse ou la piscine</h3><p>La carte donne les heures de soleil par jour tous les cinquante centimètres. Au-delà de six heures en juin, les jardiniers parlent de plein soleil ; entre trois et six, de mi-ombre.</p></article>
+      <article><img src="/images/usage-photo.jpg" width="720" height="720" loading="lazy" alt="Le même lotissement avec sa photographie aérienne et les ombres longues d’un après-midi de décembre."><h3>Visiter en sachant à quoi s’attendre</h3><p>Une annonce promet un séjour lumineux. Touchez sa fenêtre : son soleil de décembre s’affiche heure par heure, avec le bâtiment ou l’arbre qui le cache.</p></article>
+      <article><img src="/images/usage-projet.jpg" width="720" height="720" loading="lazy" alt="Un bâtiment ajouté sur la maquette ; en violet, les endroits auxquels il prend du soleil en décembre."><h3>Mesurer l’ombre d’un projet voisin</h3><p>Posez le volume du permis de construire, lisez ce qu’il prend à votre terrasse, mois par mois, et gardez le tout dans un dossier PDF.</p></article>
+    </div>
+  </section>
+
+  <section class="preuve" id="preuve">
+    <figure class="deux" id="deux">
+      <div class="disque"><img src="/images/chambord-ombres.jpg" width="1000" height="1000" loading="lazy" alt="Le château de Chambord en maquette, vu du dessus, avec ses ombres calculées."><img class="dessus" src="/images/chambord-photo.jpg" width="1000" height="1000" loading="lazy" alt="Le château de Chambord photographié par l’avion de l’IGN, au même cadrage."></div>
+      <input type="range" min="0" max="100" value="50" id="rideau" aria-label="Passer de la photographie aux ombres calculées">
+      <figcaption><span>Photographie de l’IGN</span><span>Ombres calculées</span></figcaption>
+    </figure>
+    <div class="texte">
+      <h2>Est-ce juste ?</h2>
+      <p>L’avion de l’IGN a photographié Chambord le matin du 24 juin 2023. Nous avons calculé les ombres du château ce jour-là avec son seul relevé laser, puis cherché l’heure où elles ressemblent le plus à celles de la photographie : 10 h 28.</p>
+      <p>À cette heure, elles se posent sur les vraies, cheminées comprises. Au sol, le calcul et la photographie s’accordent sur 93 % de la surface, et l’accord baisse dès que l’on décale nos ombres d’un mètre.</p>
+      <h3>Un hameau sans soleil</h3>
+      <p>Aux Andrieux, dans les Hautes-Alpes, la montagne cache le soleil tout l’hiver. La presse locale a raconté son retour, vers le 10 février, <a href="https://www.dici.fr/actu/2023/02/16/apres-100-jours-l-ombre-andrieux-valgau-retrouve-enfin-soleil-1622312" rel="noopener">après cent jours d’ombre</a>. Le calcul trouve de 101 à 113 jours selon la maison, et un retour entre le 10 et le 15 février.</p>
+      <p><button class="lien" type="button" data-lieu="950102,6418512" data-nom="Les Andrieux, Hautes-Alpes">Voir les Andrieux</button></p>
+    </div>
+  </section>
+
+  <section class="limites" id="limites">
+    <h2>Ce que le calcul laisse dans l’ombre</h2>
+    <dl>
+      <div><dt>Les branches</dt><dd>Un arbre est compté comme un volume plein. Le soleil qui filtre au travers n’y est pas ; on peut seulement choisir des arbres nus en hiver.</dd></div>
+      <div><dt>Les petites choses</dt><dd>Balcons, stores, auvents, clôtures fines : le laser en manque une partie.</dd></div>
+      <div><dt>Le temps qui passe</dt><dd>La maquette date du passage de l’avion, indiqué pour chaque adresse. Une maison plus récente, un arbre coupé depuis : l’onglet « Un projet » permet de corriger.</dd></div>
+      <div><dt>Les lieux sans laser</dt><dd>Sur soixante villes essayées, deux n’étaient pas encore relevées. Des photographies aériennes prennent alors le relais, moins précises, et la page le dit.</dd></div>
+      <div><dt>La météo de cette année</dt><dd>Les nuages comptés sont ceux d’une année moyenne. En cachant tour à tour chacune des 167 stations de Météo-France, son soleil annuel se devine à 4 % près en moyenne.</dd></div>
+      <div><dt>Le droit</dt><dd>Un calcul n’est pas une expertise. Pour un recours, un géomètre-expert ou un architecte constate les volumes réels.</dd></div>
+    </dl>
+  </section>
+
+  <section class="sources" id="sources">
+    <div>
+      <h2>D’où viennent les données</h2>
+      <p>Des services publics, sous <a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/" rel="noopener">Licence Ouverte 2.0</a>.</p>
+      <ul>
+        <li><strong>Toits, arbres et terrain :</strong> <a href="https://www.data.gouv.fr/datasets/nuages-de-points-lidar-hd" rel="noopener">LiDAR HD</a> de l’IGN, une hauteur tous les cinquante centimètres.</li>
+        <li><strong>Montagnes :</strong> RGE ALTI de l’IGN jusqu’à 6 km, puis le relief mondial SRTM de la NASA jusqu’à 60 km.</li>
+        <li><strong>Murs et photographies :</strong> BD TOPO et BD ORTHO de l’IGN.</li>
+        <li><strong>Adresses :</strong> Base Adresse Nationale, par la Géoplateforme.</li>
+        <li><strong>Ensoleillement mesuré :</strong> <a href="https://www.data.gouv.fr/datasets/donnees-climatologiques-de-base-mensuelles" rel="noopener">données mensuelles de Météo-France</a>, 1991 à 2020.</li>
+        <li><strong>Course du soleil :</strong> formules de Jean Meeus, <cite>Astronomical Algorithms</cite>.</li>
+        <li><strong>Plein soleil, mi-ombre :</strong> repères de la <a href="https://www.rhs.org.uk/garden-design/shade-gardening" rel="noopener">Royal Horticultural Society</a>.</li>
+        <li><strong>Lettres :</strong> Righteous, d’Astigmatic, et Kumbh Sans, de Saurabh Sharma, sous licence SIL Open Font.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Ce que devient votre adresse</h2>
+      <p>Elle va de votre navigateur aux serveurs de l’IGN, qui renvoient les hauteurs du quartier. Le calcul se fait sur votre appareil, le dossier PDF aussi.</p>
+      <p>Notre serveur ne reçoit ni l’adresse, ni les endroits choisis. Il compte seulement, jour par jour, combien de fois chaque chose est utilisée : visites, maquettes, endroits, cartes, projets, dossiers et liens. Contre les robots, il garde en mémoire, dix minutes au plus, une empreinte brouillée de l’adresse internet. Pas de compte, pas de cookie, pas de publicité.</p>
+      <h3>Est-ce gratuit ?</h3>
+      <div id="prix"><p>Tout est gratuit pour le moment.</p></div>
+    </div>
+  </section>
+  <footer class="pied"><p><a class="marque" href="#adresse">Essayer avec votre adresse</a></p><p>Un site indépendant, sans lien avec l’IGN ni Météo-France.</p></footer>
+</div>
+<noscript><p class="sans">Cette page calcule la course du soleil dans votre navigateur : elle a besoin de JavaScript.</p></noscript>
+</body>
+</html>

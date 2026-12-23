@@ -20,7 +20,7 @@ What exists (looked at on 2026-12-23): Domovalia sells an address report for 4.9
 ## Free and paid
 
 Everything on the screen is free, without an account: the model, the hours, the map, the neighbour's project.
-What can be sold is the document: a PDF file one hands to a buyer, a neighbour, an architect or a town hall. Until the owner has opened a payment account and registered an activity, the document is free as well, and the page says so without announcing prices. The switch is one file on the server (`offer.json`); nothing in the page has to change.
+What can be sold is the document: a PDF file one hands to a buyer, a neighbour, an architect or a town hall. Until the owner has opened a payment account and registered an activity, the document is free as well, and the page says so without announcing prices. The switch is two files on the server (`offre.json` with the price and the seller's details, `stripe.key`); nothing in the page has to change, and the till refuses to open while a detail the law asks for is missing.
 
 The document is always shown before it is bought. No subscription, no countdown, no "only today".
 
@@ -30,7 +30,7 @@ Facts, hours, dates, sources and limits. Never a legal opinion ("you will win", 
 
 ## Privacy
 
-An address is somebody's home. The search and all the data go from the visitor's browser straight to IGN, the national mapping agency; our server never sees the address. The place stays in the part of the web address after `#`, which browsers do not send. We count events without any detail (a place was opened, a point was set, a project was drawn, a document was made), per day, no cookie, no visitor number.
+An address is somebody's home. The search and all the data go from the visitor's browser straight to IGN, the national mapping agency; our server never sees the address. The place stays in the part of the web address after `#`, which browsers do not send. A study is kept in that same part of the address (`public/lien.mjs`: place, spots, buildings added, things removed), so a link is enough to find it again or send it. We count events without any detail (visits, models, spots, maps, projects, files, links, purchases), per day, no cookie, no visitor number.
 
 ## Data (all under Licence Ouverte 2.0, commercial use allowed, source to be named)
 
@@ -38,7 +38,7 @@ An address is somebody's home. The search and all the data go from the visitor's
 |---|---|---|
 | Heights of everything (roofs, trees, ground) | IGN LiDAR HD, surface model | 0.5 m, 300 × 300 m around the place; 2 m, 1.2 × 1.2 km |
 | What it is (building, vegetation, ground, water) | IGN LiDAR HD, class map | 0.5 m |
-| Relief near | IGN RGE ALTI | 20 m, 12 × 12 km |
+| Relief near | IGN RGE ALTI | 25 m, 12 × 12 km |
 | Relief far, abroad too | SRTM through IGN | 250 m, 120 × 120 km |
 | Façades, floors | IGN BD TOPO, buildings | outlines |
 | Photograph | IGN BD ORTHO | 0.2 m |
@@ -50,9 +50,9 @@ Where the laser survey is missing (2 towns out of 60 tried), the older surface m
 ## The calculation
 
 1. **Sun**: position to 0.01°, with refraction, in legal time (summer time included). Lambert-93's north is not true north (up to 6° off in Brittany, 25 minutes of sun): the angle is corrected.
-2. **One spot**: the skyline seen from it, 0.25° by 0.25°, through the four nested maps, with the curve of the Earth. For each direction: how high, how far, and what (building, tree, relief). Then every day of the year, minute by minute, against that skyline.
-3. **Every spot at once** (the map): for each of 180 directions the grid is swept in lines from the sun's side; a stack of the obstacles still visible gives each cell its skyline in constant time. 360,000 cells, whole year, in a worker, a few seconds.
-4. **Trees** are counted apart: an opaque crown in leaf, a sieve in winter for those that lose their leaves; nobody but the visitor knows which. The page gives "sun" and "sun through the trees" side by side.
+2. **One spot**: the skyline seen from it, 0.25° by 0.25°, through the four nested maps, with the curve of the Earth. For each direction: how high, how far, and what (building, tree, relief). Then every day of the year, five minutes by five minutes, against that skyline.
+3. **Every spot at once** (the map): for each of 120 directions the grid is swept in lines from the sun's side; a stack of the obstacles still visible gives each cell its skyline in constant time. 360,000 cells, whole year, in a worker, a few seconds.
+4. **Trees** are counted apart: an opaque crown; the visitor says whether they keep their leaves all year, lose them in winter, or should not count at all, since nobody else knows.
 5. **Clouds**: the hours above are those of a clear sky. Next to them, the hours to expect, from the share of possible sunshine really measured at the nearest station, month by month.
 6. **A project**: a box or a gabled house set on the model, or a building or tree taken away; the same calculation again; the difference in hours.
 
@@ -60,7 +60,8 @@ Where the laser survey is missing (2 towns out of 60 tried), the older surface m
 
 - Unit tests of the sun against published ephemerides, of the projection against IGN's figures, of the sweep against the slow way.
 - Shadows computed for the day of an aerial photograph laid over the shadows in the photograph.
-- Les Andrieux (Valgaudemar, Hautes-Alpes): the hamlet that loses the sun for a hundred days and celebrates its return on 10 February. The calculation must find the date.
+- Les Andrieux (Valgaudemar, Hautes-Alpes): the hamlet that loses the sun for a hundred days and celebrates its return on 10 February. The calculation finds 101 to 113 days depending on the house, back between 10 and 15 February.
+- Results on 2026-12-23: at Chambord the calculated shadows agree with the photographed ones on 93 % of the ground; in seven other towns on 76 to 87 %, where cars, awnings and things changed between the two flights count as errors. Moving the calculated shadows by a metre makes every one of the eight worse.
 
 ## Look
 
@@ -81,10 +82,11 @@ public/   the page: no framework, no build step
   data.mjs       IGN's services
   skyline.mjs    one spot
   sweep.mjs      every spot (runs in worker.mjs)
-  model.mjs      the plaster model, WebGL 2
-  page.mjs       the tool
-  document.mjs   the PDF, written in the browser
-server/   files, counts, payment when it is switched on
+  model.mjs      the plaster model, WebGL 2; scene.mjs moves it
+  page.mjs       address, time, front page; tool.mjs, project.mjs, dossier.mjs its four tabs
+  pdf.mjs        writes the file in the browser
+  lien.mjs       a study as a link; vente.mjs the terms of sale
+server/   serve.mjs files, compte.mjs counts, caisse.mjs payment when it is switched on
 tools/    what prepares the data that ships with the page
 tests/
 host/     how it runs on the owner's machine

@@ -33,7 +33,7 @@ GitHub runs the first three on every change, the second in three browsers, and c
 
 ## Publish
 
-`host/deploy <ssh name>` puts GitHub's `main` on the computer that serves the site, through ssh, since the repository is private. There, under `~/.local/share/soleil/`:
+`host/deploy <ssh name>` puts GitHub's `main` on the computer that serves the site, through ssh: that computer needs no access to GitHub. There, under `~/.local/share/soleil/`:
 
 - `versions/<commit>/`: the last three versions. `now` points at the one running.
 - `state/`: the counters, `indexnow.key`, and later `offre.json` and `stripe.key`. Never overwritten, never in the repository.

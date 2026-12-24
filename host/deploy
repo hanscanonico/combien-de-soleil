@@ -1,7 +1,7 @@
 #!/bin/sh
 # Puts what is on GitHub's main branch on the computer that serves the site.
 #   host/deploy <its ssh name>
-# The repository is private and that computer holds no key to it: the files go there from here.
+# That computer needs no access to GitHub: the files go there from here.
 # Each version has its own folder, so going back is one line (see README). The counters and the till live apart, in state/, and are never touched.
 set -eu
 to=${1:?the ssh name of the computer that serves the site}

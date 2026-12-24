@@ -43,11 +43,11 @@ export function table(svg, { scale, cx, cy, radius, turn = 110, tall = .62 }) {
       svg.addEventListener('pointermove', e => { if (held?.by !== e.pointerId) return; const [x, y] = this.spot(e); move(x - held.x, y - held.y); }); for (const end of ['pointerup', 'pointercancel']) svg.addEventListener(end, e => { if (held?.by !== e.pointerId) return; held = null; svg.classList.remove('tenu'); });
       g.addEventListener('keydown', e => { const step = { ArrowRight: V, ArrowLeft: V.map(v => -v), ArrowUp: U, ArrowDown: U.map(v => -v) }[e.key]; if (!step) return; e.preventDefault(); const [a, b] = where(); move(a + step[0], b + step[1]); });
     },
-    /** What is nearer to the eye is drawn later: further west or further north. Each group with the ground it covers; where two overlap, the order of the list. */
+    /** What is nearer to the eye is drawn later: further west or further north. Each group with the ground it covers; where two overlap, the order of the list. The one that has the keyboard stays in its place and the others go round it: put in again, it would lose the keyboard. */
     stack(layer, list) {
       const left = [...list], order = [], front = (a, b) => a.x1 <= b.x0 || a.y0 >= b.y1;
       while (left.length) { const i = Math.max(0, left.findIndex(([, a]) => left.every(([, b]) => a === b || !front(a, b) || front(b, a)))); order.push(left.splice(i, 1)[0][0]); }
-      if (order.some((g, i) => g !== layer.children[i])) layer.append(...order);
+      if (order.some((g, i) => g !== layer.children[i])) { const k = Math.max(0, order.indexOf(document.activeElement)); order[k].before(...order.slice(0, k)); order[k].after(...order.slice(k + 1)); }
     },
   };
 }

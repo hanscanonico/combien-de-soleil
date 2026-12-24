@@ -1,6 +1,5 @@
 name: Checks
-on:
-  pull_request: # main only ever receives a commit that has passed here
+on: push # on every branch: main only ever receives a commit that has passed there
 permissions:
   contents: read
 concurrency: # a newer push makes the checks of the older one useless
